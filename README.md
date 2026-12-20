@@ -102,6 +102,45 @@ flowchart TB
 
 [Upload and range preview](backend/app/controllers/reports.py) · [Page extraction](backend/app/services/pdf_service.py) · [Comparison logic](backend/app/services/history.py) · [Range rules](backend/app/services/ranges.py)
 
+### Reminders with the app closed
+
+A page timer stops when the user closes the tab. I moved scheduling to the server and kept the service worker responsible for displaying the notification.
+
+```mermaid
+sequenceDiagram
+    participant App as Installed app
+    participant API as FastAPI
+    participant Jobs as Next.js jobs
+    participant Q as Vercel Queue
+    participant Push as Push service
+    participant SW as Service worker
+    App->>API: Register device after permission
+    API->>API: Encrypt subscription
+    API->>Jobs: Schedule active times
+    Jobs->>Q: Enqueue signed timestamp
+    Note over App,Q: The user can close the app
+    Q->>Jobs: Deliver job at scheduled time
+    Jobs->>API: Dispatch for this time slot
+    API->>API: Check schedules, logs and prior delivery
+    alt Unlogged and device claim succeeds
+        API->>Push: Send generic check-in
+        Push->>SW: Deliver push event
+        SW->>SW: Display private reminder
+    else Already logged, removed or duplicate
+        API->>API: Skip delivery
+    end
+    API-->>Jobs: Is the schedule still active?
+    opt Active time slot
+        Jobs->>Q: Schedule the next day
+    end
+```
+
+**What if the queue retries?** The API records a claim for each device and time slot before sending. Two medicines due together share one alert. A daily repair job rebuilds schedules, and expired subscriptions are removed. Delivery still depends on connectivity and device settings.
+
+**Where would I scale first?** The dispatcher currently reads schedules for all subscribed accounts to find matching times. As usage grows, I would index a separate next-delivery timestamp and process due devices in batches. This would reduce database reads while keeping medicine details encrypted.
+
+[Scheduling](frontend/src/app/api/reminder-schedule/route.ts) · [Queue consumer](frontend/src/app/api/reminder-delivery/route.ts) · [Delivery checks](backend/app/services/push.py) · [Service worker](frontend/public/medicine-worker.js)
+
 ## Engineering decisions
 
 | Decision | Why it matters |
