@@ -18,6 +18,12 @@ printf '\npsycopg[binary]>=3.2,<4\n' >> "$out/requirements.txt"
 cat > "$out/vercel.json" <<'JSON'
 {
   "framework": "nextjs",
+  "functions": {
+    "src/app/api/reminder-delivery/route.ts": {
+      "experimentalTriggers": [{"type":"queue/v2beta","topic":"medicine-reminders"}]
+    }
+  },
+  "crons": [{"path":"/api/reminder-schedule","schedule":"0 0 * * *"}],
   "regions": ["sin1"],
   "buildCommand": "npm run build",
   "rewrites": [{"source": "/api/v1/:path*", "destination": "/api/index"}],
