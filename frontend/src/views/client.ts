@@ -15,6 +15,12 @@ export function identify(id?: number) {
   accountId = id;
 }
 
+export class RequestError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
 export async function request<T>(path: string, data?: object, method = data ? "POST" : "GET"): Promise<T> {
   const headers = new Headers();
   if (accountId) headers.set("X-Account", String(accountId));
@@ -25,7 +31,7 @@ export async function request<T>(path: string, data?: object, method = data ? "P
   }).catch(() => { throw new Error("Check your connection and try again."); });
   const result = await response.json().catch(() => ({}));
   if (response.status === 401 && accountId) window.dispatchEvent(new Event("signed-out"));
-  if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail :
+  if (!response.ok) throw new RequestError(response.status, typeof result.detail === "string" ? result.detail :
     response.status === 422 ? "Check each field. Use plain numbers for measurements." : "Could not reach the server.");
   return result;
 }

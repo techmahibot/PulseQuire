@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { request } from "./client";
+import { request, RequestError } from "./client";
 
 type Link = { kind: "verify-email" | "reset-email"; token: string };
 
@@ -35,10 +35,14 @@ export function EmailLinkAction({ link, close, onReset }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submitting = useRef(false);
+  const [alreadyVerified, setAlreadyVerified] = useState(false);
   const [done, setDone] = useState(false);
   return <main className="panel stack left emailAction">
     <h1>{verify ? "Verify your email" : "Choose a new password"}</h1>
-    {done ? <>
+    {alreadyVerified ? <>
+      <p role="status">This link is inactive. The account currently signed in on this browser already has a verified email.</p>
+      <button className="primary" onClick={() => window.location.reload()}>Continue to PulseQuire</button>
+    </> : done ? <>
       <p role="status">{verify ? "Email verified." : "Password updated. Sign in with your new password."}</p>
       <button className="primary" onClick={() => window.location.reload()}>Continue to PulseQuire</button>
     </> : <form className="stack" onSubmit={async event => {
@@ -61,6 +65,14 @@ export function EmailLinkAction({ link, close, onReset }: {
         }
         setDone(true);
       } catch (cause) {
+        if (verify && cause instanceof RequestError && cause.status === 400) {
+          // The link may belong to a different account. Only describe the current session.
+          const account = await request<{ email_verified: boolean }>("home").catch(() => null);
+          if (account?.email_verified) {
+            setAlreadyVerified(true);
+            return;
+          }
+        }
         submitting.current = false;
         setError((cause as Error).message);
       } finally {
