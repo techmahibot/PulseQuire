@@ -1,0 +1,36 @@
+.snapshot {
+  padding: clamp(18px, 2.3vw, 28px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at top right,#216d61,transparent 68%),#103f39;
+  color: white;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.snapshot :is(small,p) { color: #d1e9df; }
+.snapshot h2 { font-size: clamp(23px,2.3vw,31px); margin: 9px 0 3px; line-height: 1.2; }
+.snapTop, .snapTop label, .snapBody, .snapValues > div { display:flex; align-items:center; justify-content:space-between; gap: 8px; }
+.snapTop { flex-wrap:wrap; }
+.snapTop span { font-size:12px; letter-spacing:.07em; text-transform:uppercase; color:#a9e9d2; font-weight:650; }
+.snapTop label { position:relative; border:1px solid #ffffff50; border-radius:10px; font-size:13px; padding:8px 11px; }
+.snapTop select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.snapTop label:focus-within, .snapshot button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.snapBody { margin: 16px 0; gap: clamp(14px, 3vw, 48px); }
+.snapRing { width:36%; max-width:164px; aspect-ratio:1; display:grid; place-items:center; border-radius:50%; }
+.snapRing div { background:#13483f; width:83%; aspect-ratio:1; border-radius:50%; display:grid; place-content:center; text-align:center; font-size:12px; color:#d1e9df; }
+.snapRing strong { font-size:clamp(24px,3vw,38px); color:white; line-height:1.1; }
+.snapBody > div:last-child { flex:1; }
+.snapBody button { color:white; width:100%; padding:0 8px; border-radius:10px; }
+.snapBody button:is(:hover,[aria-expanded=true]):enabled { background:#ffffff1c; }
+.snapBody button[aria-expanded=true] svg { transform:rotate(180deg); }
+.snapBody i { width:10px; height:10px; border-radius:50%; }
+.snapBody b { margin-left:auto; }
+.snapValues { max-height:200px; overflow:auto; margin-bottom:14px; }
+.snapValues > div { border-top:1px solid #ffffff35; padding:10px 0; flex-wrap:wrap; font-size:14px; }
+.snapOpen { width:100%; border-top:1px solid #ffffff35; padding-top:14px; color:white; justify-content:space-between; }
+.snapOpen:hover { color:#a9e9d2; }
+@media(max-width:480px) {
+  .snapBody { gap:8px; }
+  .snapBody button { font-size:12px; gap:6px; padding:0 2px; }
+  .snapRing { width:32%; }
+  .snapRing div { font-size:10px; }
+}
