@@ -71,6 +71,37 @@ flowchart TB
 
 [Deployment configuration](scripts/prepare-vercel.sh) · [API routes](backend/app/main.py) · [SQLite and PostgreSQL storage](backend/app/store.py) · [Food prompt construction](backend/app/services/food.py)
 
+### From PDF to comparison
+
+The upload and save requests are separate. This gives the user a chance to catch an OCR error before it affects a trend.
+
+```mermaid
+flowchart TB
+    Upload["Upload PDF and confirm processing"] --> Read["PyMuPDF reads each page"]
+    Read --> Text{"Selectable text?"}
+    Text -->|Yes| Parse["Parse rows and retain page numbers"]
+    Text -->|No| Scan["Tesseract OCR"]
+    Scan --> Parse
+    Parse --> Review["Review readings beside the PDF"]
+    Review -->|Edit a value, unit or range| Check["Recheck the printed range"]
+    Check --> Review
+    Review -->|Confirm person and date| Save[("Save reviewed report")]
+    Save --> Pair["Compare two reports for one person"]
+    Pair --> Match{"Same test name and unit?"}
+    Match -->|Yes| Delta["Show change and both range statuses"]
+    Match -->|No| Skip["Exclude unmatched readings"]
+    classDef review fill:#fff0cf,stroke:#aa711b,color:#67400a
+    classDef result fill:#dff5ec,stroke:#167560,color:#103f35
+    class Review,Check review
+    class Delta result
+```
+
+**A failure I can reproduce.** The sideways CBC in the [eight-case synthetic benchmark](docs/report-benchmark.md) yielded **0 of 3 rows**. With the rotation correction selected, the same scan yielded **3 of 3**. This is why the review screen exposes rotation, original pages and editable values. The fixtures cover a limited set of layouts.
+
+**How comparison works.** The API matches test names case-insensitively and requires identical units. It calculates the absolute change with decimal arithmetic and shows a percentage only for a positive baseline. Each value keeps its own lab’s reference range. A missing range can leave a status unknown even when the two values can be compared.
+
+[Upload and range preview](backend/app/controllers/reports.py) · [Page extraction](backend/app/services/pdf_service.py) · [Comparison logic](backend/app/services/history.py) · [Range rules](backend/app/services/ranges.py)
+
 ## Engineering decisions
 
 | Decision | Why it matters |
@@ -85,7 +116,7 @@ flowchart TB
 
 ## Verification and scope
 
-The latest backend run passed **44 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, and medicine check-ins. [See the tests](backend/tests)
+The latest backend run passed **57 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
 
 - **Extraction benchmark.** Eight fictional cases score values, units, ranges and source pages separately. [See the benchmark and known failure cases](docs/report-benchmark.md).
 - **PDF support** covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Sideways scans can be rotated at upload. Other layouts can be reviewed and entered manually.
