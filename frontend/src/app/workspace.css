@@ -133,3 +133,11 @@
   .reportTabs { gap:3px; }
   .reportTabs button { font-size:12px; padding:0 5px; }
 }
+
+.checkWeek { margin-top:auto; padding-top:16px; border-top:1px solid var(--line); }
+.checkWeek > div { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.checkWeek button { flex-direction:column; gap:2px; font-size:11px; border-radius:10px; padding:7px 0; background:var(--page); }
+.checkWeek button:hover { background:#d9f3e8; }
+.checkWeek button[aria-pressed=true] { background:var(--brand-deep); color:white; }
+.checkWeek strong { font-size:15px; }
+.checkWeek small { display:block; margin-top:10px; color:var(--muted); overflow-wrap:anywhere; }

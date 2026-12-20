@@ -9,6 +9,29 @@ import type { Screen } from "./Workspace";
 const reportDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const clock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 
+function CheckInWeek({user}: {user: Account}) {
+  const [selected, setSelected] = useState(user.today);
+  const dates = Array.from({length: 7}, (_, i) => {
+    const day = new Date(user.today);
+    day.setUTCDate(day.getUTCDate() - 6 + i);
+    return day.toISOString().slice(0, 10);
+  });
+  const logged = user.medicines.filter(m => m.days.includes(selected));
+  return <div className="checkWeek">
+    <div role="group" aria-label="Medicine logs for the last seven days">
+      {dates.map(day => {
+        const count = user.medicines.filter(m => m.days.includes(day)).length;
+        return <button key={day} aria-pressed={selected === day} onClick={() => setSelected(day)}
+          aria-label={reportDate.format(new Date(day)) + ", " + count + " logged"}>
+          {new Date(day).toLocaleDateString("en-GB", {weekday:"short",timeZone:"UTC"})}
+          <strong>{count || "–"}</strong>
+        </button>;
+      })}
+    </div>
+    <small role="status">{selected === user.today ? "Today" : reportDate.format(new Date(selected))} · {logged.length ? logged.map(m => m.name).join(", ") : "No check-ins recorded"}</small>
+  </div>;
+}
+
 export function Dashboard({ user, go, openReport, openSamples, save }: {
   user: Account; go: (screen: Screen, reportId?: number) => void; openReport: (id: number) => void;
   openSamples: () => void; save: Save;
@@ -59,6 +82,7 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
               </li>;
             })}
           </ul>
+          <CheckInWeek user={user} key={user.today}/>
         </> : <div className="dashEmpty">
           <Pill size={32} aria-hidden="true"/>
           <p>Add a medicine to log it here each day and track your streak.</p>
