@@ -10,7 +10,8 @@ import { PatientReports } from "../views/Family";
 import { Trends } from "../views/Trends";
 import { ReportLibrary } from "../views/ReportLibrary";
 import { Compare } from "../views/Compare";
-import { Medicines, Food, Profile } from "../views/Wellness";
+import { Food } from "../views/Food";
+import { Medicines, Profile } from "../views/Wellness";
 
 import { Dashboard } from "../views/Dashboard";
 import { Workspace, type Screen } from "../views/Workspace";
