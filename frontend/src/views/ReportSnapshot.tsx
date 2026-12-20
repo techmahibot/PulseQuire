@@ -20,12 +20,13 @@ export function ReportSnapshot({ user, openReport, openSamples }: {
   const report = saved ?? samples[0];
   const rows = report.rows as Row[];
   let end = 0;
-  const segments = groups.map(([key, label, color]) => {
+  const segments = [];
+  for (const [key, label, color] of groups) {
     const readings = rows.filter(row => (row.status ?? "unknown") === key);
     const start = end;
     end += 100 * readings.length / (rows.length || 1);
-    return { key, label, readings, color, arc: color + " " + start + "% " + end + "%" };
-  });
+    segments.push({ key, label, readings, color, arc: color + " " + start + "% " + end + "%" });
+  }
   const active = segments.find(group => group.key === filter);
   const person = (id?: number | null) => id ? user.family.find(member => member.id === id)?.name ?? "Family" : "Me";
   return <section className="snapshot">
