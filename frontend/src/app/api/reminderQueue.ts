@@ -1,7 +1,7 @@
-import { Queue } from "@vercel/queue";
+import { QueueClient } from "@vercel/queue";
 import { createHmac } from "node:crypto";
 
-export const queue = new Queue();
+export const queue = new QueueClient();
 export const sign = (instant:number) =>
   createHmac("sha256", process.env.CRON_SECRET!).update(String(instant)).digest("hex");
 
