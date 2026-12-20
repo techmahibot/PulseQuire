@@ -44,3 +44,28 @@ def test_truncation_and_quota_use_guide(requests, monkeypatch, status):
                                     "content": {"parts": [{"text": "partial"}]}}]})
     monkeypatch.setattr(food.httpx, "post", lambda *args, **kwargs: response)
     assert food.answer("salt")["text"] == food.ANSWERS["salt"]
+
+
+def test_follow_up_keeps_topic_without_sending_chat_text(requests):
+    first = food.answer("More fibre for breakfast please")
+    second = food.answer("A quick lunch for Alice?", food.FoodContext(**first["context"]))
+    assert second["context"] == {"topic": "fibre", "meal": "lunch", "style": "quick"}
+    assert "Alice" not in str(requests)
+    assert "lunch" in str(requests[-1])
+    assert food.ANSWERS["fibre"] in str(requests[-1])
+    assert len(requests[-1]["contents"]) == 1
+
+
+def test_context_does_not_override_clinical_or_unrelated_questions(requests):
+    previous = food.FoodContext(topic="salt", meal="dinner")
+    assert food.answer("What about my lab reports?", previous)["clinical"]
+    assert "context" not in food.answer("hello", previous)
+    assert not requests
+    assert food.answer("Less sugar", previous)["context"]["topic"] == "sugar"
+
+
+def test_reject_free_text_in_follow_up_context():
+    for data in ({"topic": "private"}, {"topic": "salt", "meal": "custom text"},
+                 {"topic": "salt", "notes": "private"}):
+        with pytest.raises(ValueError):
+            food.FoodContext(**data)
