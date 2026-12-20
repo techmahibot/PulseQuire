@@ -5,7 +5,11 @@ import "./workspace.css";
 import "./digest.css";
 import type { ReactNode } from "react";
 
+export const viewport = { themeColor: "#103f35", viewportFit: "cover" };
+
 export const metadata = { title: "MediBridge | Personal health dashboard",
+  manifest: "/manifest.webmanifest", icons: { apple: "/bridge-180.png" },
+  appleWebApp: { capable: true, title: "MediBridge", statusBarStyle: "default" },
   description: "Review lab PDFs, check readings against printed ranges and compare reports over time. Explore a sample in English or Hindi.",
 };
 

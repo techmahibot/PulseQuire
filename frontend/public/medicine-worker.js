@@ -1,10 +1,30 @@
-// Display-only worker. No account data, fetch interception or offline caching.
+// Only the generic offline page is cached. Never store reports, account pages or API responses.
+const cacheName = "medibridge-offline-v1";
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.add("/offline.html")).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", event => {
+  if (event.request.mode === "navigate" && new URL(event.request.url).origin === self.location.origin) {
+    event.respondWith(fetch(event.request).catch(() => caches.match("/offline.html")));
+  }
+});
+self.addEventListener("push", event => {
+  event.waitUntil(self.registration.showNotification("MediBridge check-in", {
+    body: "Open MediBridge to review your schedule.",
+    icon: "/bridge-192.png", tag: "medibridge-check-in"
+  }));
+});
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type:"window", includeUncontrolled:true});
     const app = windows.find(client => new URL(client.url).pathname === "/");
-    if (app) return app.focus();
-    return self.clients.openWindow("/");
+    if (app) {
+      await app.focus();
+      app.postMessage("open-medicines");
+      return;
+    }
+    return self.clients.openWindow("/?view=medicines");
   })());
 });

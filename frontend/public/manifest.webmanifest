@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "MediBridge",
+  "short_name": "MediBridge",
+  "description": "Review lab results and track daily medicines.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f8f6",
+  "theme_color": "#103f35",
+  "icons": [
+    {"src":"/bridge-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/bridge-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"/bridge-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
