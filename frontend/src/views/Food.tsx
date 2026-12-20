@@ -38,11 +38,12 @@ export function Food() {
   const last = turns.at(-1);
   const busy = !!last && !last.reply && !last.error;
   const context = last?.reply?.context;
-  const followUps = context ? [
+  const canRefine = context && last?.reply?.provider === "gemini";
+  const followUps = canRefine ? [
     context.meal === "dinner" ? "What about breakfast?" : "What about dinner?",
     context.style === "quick" ? "Make it budget friendly" : "Make it quick",
     context.diet === "vegan" ? "Try a snack" : context.diet === "vegetarian" ? "Make it vegan" : "Make it vegetarian",
-  ] : starters.map(item => item.question);
+  ] : starters.filter(item => item.question !== last?.question).map(item => item.question);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -73,7 +74,7 @@ export function Food() {
       {!last ? <div className="foodIntro">
         <span className="foodMark"><Leaf size={30}/><Sparkles size={17}/></span>
         <h2>What’s on your plate?</h2>
-        <p>Pick a goal or ask for a meal idea. You can refine it as you go.</p>
+        <p>Pick a goal or ask for a meal idea. Try “a quick vegetarian lunch”.</p>
         <div className="foodStarters">
           {starters.map(({title,question,icon: Icon}) => <button key={title} onClick={() => ask(question)}>
             <Icon size={22}/><span><strong>{title}</strong>{question}</span><ArrowUpRight size={17}/>
@@ -89,13 +90,13 @@ export function Food() {
           </div>)}
         </div>
         {!busy && !last.error && <div className="foodFollow">
-          <small>{context ? "Refine this idea" : "Try a general topic"}</small>
+          <small>{canRefine ? "Refine this idea" : "Try a general topic"}</small>
           <div>{followUps.map(q => <button key={q} onClick={() => ask(q)}>{q}</button>)}</div>
         </div>}
       </>}
       <form onSubmit={event => {event.preventDefault(); void ask(draft);}}>
         <textarea aria-label="Ask about food" ref={input} value={draft} onChange={e => setDraft(e.target.value)}
-          rows={2} maxLength={500} placeholder={context ? "Ask a follow-up or try a new topic…" : "Ask about breakfast, snacks or food swaps…"}
+          rows={2} maxLength={500} placeholder={canRefine ? "Ask a follow-up or try a new topic…" : "Ask about breakfast, snacks or food swaps…"}
           onKeyDown={event => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault(); event.currentTarget.form?.requestSubmit();
