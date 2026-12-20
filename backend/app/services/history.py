@@ -4,6 +4,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.services.ranges import range_status
+
 
 class Reading(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -80,7 +82,9 @@ def comparison(previous, current):
         changes.append(dict(name=row["name"], unit=row["unit"], previous=old["value"],
                             current=row["value"], change=f"{delta:+f}" if delta else "0",
                             percent=f"{delta * 100 / baseline:+.1f}%" if baseline > 0 else None,
-                            ranges=[old["reference"], row["reference"]]))
+                            ranges=[old["reference"], row["reference"]],
+                            statuses=[range_status(item["value"], item["unit"], item["reference"])
+                                      for item in (old, row)]))
     return changes
 
 

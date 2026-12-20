@@ -52,6 +52,7 @@ def test_save_and_compare_reviewed_reports(accounts):
     comparison = owner.get("/api/v1/compare", params=params).json()
     assert (comparison["older"], comparison["newer"]) == (older, newer)
     assert comparison["changes"][0]["change"] == "+1.5"
+    assert comparison["changes"][0]["statuses"] == ["below", "within"]
     assert other.get("/api/v1/compare", params=params).status_code == 400
     assert other.get("/api/v1/home").json()["reports"] == []
 
