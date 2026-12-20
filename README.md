@@ -41,20 +41,35 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 
 ## Architecture
 
+### System overview
+
+I deploy the Next.js app and FastAPI API under one Vercel domain. The browser sends its session cookie with same-origin requests. FastAPI checks the account before loading records or processing an upload.
+
 ```mermaid
-flowchart LR
-    U["User in browser"] --> F["Next.js and TypeScript"]
-    F -->|"Same-origin /api/v1"| A["FastAPI"]
-    A --> P["PDF extraction"]
-    P -->|"Selectable text"| N["PyMuPDF"]
-    P -->|"Page has no selectable text"| O["Tesseract OCR"]
-    N --> R["Editable review with source page numbers"]
-    O --> R
-    R -->|"User confirms and saves"| A
-    A --> D["SQLite locally or Neon PostgreSQL on Vercel"]
+flowchart TB
+    UI["Browser or installed app<br/>React and TypeScript"]
+    subgraph Host["Vercel"]
+        Web["Next.js<br/>Pages and app shell"]
+        API["FastAPI<br/>Sessions and account data"]
+        PDF["PyMuPDF and Tesseract<br/>Report extraction"]
+        Jobs["Next.js routes<br/>Reminder scheduling"]
+    end
+    UI -->|Load app| Web
+    UI -->|/api/v1| API
+    API --> PDF
+    API <-->|Read and write| DB[("Neon PostgreSQL")]
+    API -->|Scheduled times| Jobs
+    API -->|Preset food prompts| AI["Gemini"]
+    API -->|Account links| Mail["Gmail API"]
+    classDef app fill:#dff5ec,stroke:#167560,color:#103f35
+    classDef data fill:#e8efff,stroke:#4269a6,color:#203c68
+    class UI,API app
+    class DB data
 ```
 
-**Stack.** Next.js, React and TypeScript for the UI. FastAPI and Pydantic for the API. PyMuPDF and Tesseract for report extraction. SQLite for local development and Neon PostgreSQL for hosted persistence.
+**What crosses the service boundary?** FastAPI extracts reports on the server. The food assistant maps a question to preset topics and preferences before calling Gemini. Gmail receives the recipient and account link. The reminder queue receives a signed timestamp. These integrations do not need the uploaded report.
+
+[Deployment configuration](scripts/prepare-vercel.sh) · [API routes](backend/app/main.py) · [SQLite and PostgreSQL storage](backend/app/store.py) · [Food prompt construction](backend/app/services/food.py)
 
 ## Engineering decisions
 
@@ -66,7 +81,7 @@ flowchart LR
 | **Idempotent daily check-ins** | A database constraint allows one check-in per medicine and date. Repeated taps cannot inflate the streak. Check-ins use India time. |
 | **Same-origin deployment** | Next.js and FastAPI share one Vercel URL. After a Git-triggered build returned a 404, I added a deployment guard and a smoke script that checks the homepage, API, sample PDF, and signed-out dashboard response. |
 
-**Food assistant.** The assistant matches common meal questions to saved guidance when Gemini is unavailable. Optional Gemini support sends the question to Google when configured. [WHO healthy diet guidance](https://www.who.int/news-room/fact-sheets/detail/healthy-diet)
+**Food assistant.** The assistant matches common meal questions to saved guidance when Gemini is unavailable. Follow-up requests can retain the topic, meal and dietary preference without forwarding the conversation transcript. [WHO healthy diet guidance](https://www.who.int/news-room/fact-sheets/detail/healthy-diet)
 
 ## Verification and scope
 
