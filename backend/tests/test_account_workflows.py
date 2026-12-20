@@ -330,3 +330,49 @@ def test_edit_schedule_preserves_history(accounts):
     assert owner.patch(path, json={**data, "time": "17:30"}).status_code == 200
     saved = owner.get("/api/v1/home").json()["medicines"][0]
     assert (saved["time"], saved["days"], saved["started"]) == ("17:30", [day], day)
+
+
+@pytest.fixture
+def device(accounts, monkeypatch):
+    import base64
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    from app.services import push
+    for key in ("VAPID_PRIVATE_KEY", "VAPID_PUBLIC_KEY", "CRON_SECRET", "MEDIBRIDGE_WEB_ORIGIN"):
+        monkeypatch.setenv(key, "test-only")
+    public = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+    monkeypatch.setattr(push, "schedule", lambda slots: None)
+    return {"endpoint": "https://fcm.googleapis.com/fcm/send/test",
+            "keys": {"p256dh": base64.urlsafe_b64encode(public).decode().rstrip("="), "auth": "A"*22}}
+
+
+def test_push_devices_are_scoped_and_restricted(accounts, device):
+    owner, other = accounts
+    path = "/api/v1/push/device"
+    assert owner.put(path, json={**device, "endpoint": "https://example.invalid/test"}).status_code == 422
+    assert owner.put(path, json=device).status_code == 200
+    assert other.put(path, json=device).status_code == 409
+    assert other.request("DELETE", path, json=device).status_code == 200
+    assert owner.post("/api/v1/push/status", json=device).json()["enabled"]
+    assert owner.post("/api/v1/push/dispatch", json={"instant": 1}).status_code == 403
+    assert owner.request("DELETE", path, json=device).status_code == 200
+    assert not owner.post("/api/v1/push/status", json=device).json()["enabled"]
+
+
+def test_dispatch_deduplicates_and_checks_current_logs(accounts, device, monkeypatch):
+    from app.services import push
+    owner, _ = accounts
+    now = push.datetime.now(push.IST)
+    owner.put("/api/v1/push/device", json=device).raise_for_status()
+    med = owner.post("/api/v1/medicines", json={"time": now.strftime("%H:%M"), "name": "Sample", "note": ""}).json()["id"]
+    job = int(now.timestamp())
+    sends = []
+    monkeypatch.setattr(push, "deliver", lambda sub: sends.append(sub) or 201)
+    log = {"day": now.date().isoformat(), "taken": True}
+    owner.put(f"/api/v1/medicines/{med}", json=log).raise_for_status()
+    assert push.dispatch(job)["sent"] == 0
+    owner.put(f"/api/v1/medicines/{med}", json={**log, "taken": False}).raise_for_status()
+    assert push.dispatch(job - 600)["sent"] == 0
+    assert push.dispatch(job)["sent"] == 1
+    assert push.dispatch(job)["sent"] == 0
+    assert sends == [device]
