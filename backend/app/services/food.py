@@ -1,6 +1,9 @@
 import re
 import os
+from typing import Literal
+
 import httpx
+from pydantic import BaseModel, ConfigDict
 
 ANSWERS = {
     "vegetables": "Try adding a vegetable to a familiar meal, such as carrots or peas in poha. Whole fruit is another option for a snack.",
@@ -21,7 +24,7 @@ def food_topic(question):
         "sugar": r"sugar|sugary|sweetened",
         "vegetables": r"vegetables?|veggies|fruits?",
         "fat": r"fat|fried|frying|oil",
-        "balanced": r"balanced|meals?|breakfast|dinner|lunch",
+        "balanced": r"balanced|meals?|breakfast|dinner|lunch|snacks?|recipes?",
     }
     for topic, keywords in topics.items():
         if re.search(rf"\b({keywords})\b", question, re.I):
@@ -29,13 +32,51 @@ def food_topic(question):
     return "other"
 
 
-def answer(question):
-    if re.search(r"\b(diabet\w*|kidney|pregnan\w*|allerg\w*|diagnos\w*|medicine|medication|dose|supplement\w*|disease|prescri\w*|anaemia|anemia|lab|blood|report|treatment|cure|hypertension)\b|[0-9]", question, re.I):
-        return {"text": ANSWERS["clinical"], "localAI": False, "clinical": True}
+class FoodContext(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: Literal["fibre", "salt", "sugar", "vegetables", "fat", "balanced"]
+    meal: Literal["breakfast", "lunch", "dinner", "snack"] | None = None
+    style: Literal["vegetarian", "vegan", "quick", "budget", "no-cook"] | None = None
+
+
+STYLES = {
+    "vegetarian": ("vegetarian", "Use vegetarian ingredients."),
+    "vegan": ("vegan|plant.based", "Use only plant ingredients."),
+    "quick": ("quick|fast|easy", "Suggest something quick to prepare."),
+    "budget": ("cheap|budget|affordable", "Use inexpensive staples."),
+    "no-cook": ("no.cook|without cooking", "Use ready-to-eat ingredients without cooking."),
+}
+
+
+def context_for(question, previous):
     topic = food_topic(question)
-    fallback = {"text": ANSWERS[topic], "localAI": False}
+    meal = next((m for m in ("breakfast", "lunch", "dinner", "snack")
+                 if re.search(rf"\b{m}s?\b", question, re.I)), None)
+    style = next((key for key, (words, _) in STYLES.items()
+                  if re.search(rf"\b({words})\b", question, re.I)), None)
+    follow_up = re.search(r"\b(another|alternative|different|instead|more ideas)\b", question, re.I)
+    if previous and (topic == "other" or (topic == "balanced" and meal)) and (meal or style or follow_up):
+        topic = previous.topic
+        meal = meal or previous.meal
+        style = style or previous.style
+    elif topic == "other":
+        if not style:
+            return None
+        topic = "balanced"
+    return FoodContext(topic=topic, meal=meal, style=style)
+
+
+def answer(question, previous=None):
+    if re.search(r"\b(diabet\w*|kidney|pregnan\w*|allerg\w*|diagnos\w*|medicines?|medications?|doses?|supplement\w*|disease|prescri\w*|anaemia|anemia|labs?|blood|reports?|treatment|cure|hypertension)\b|[0-9]", question, re.I):
+        return {"text": ANSWERS["clinical"], "localAI": False, "clinical": True}
+    context = context_for(question, previous)
+    if not context:
+        return {"text": ANSWERS["other"], "localAI": False}
+    topic = context.topic
+    state = context.model_dump()
+    fallback = {"text": ANSWERS[topic], "localAI": False, "context": state}
     api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key or topic == "other":
+    if not api_key:
         return fallback
     model = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
     prompt = (
@@ -45,13 +86,18 @@ def answer(question):
         "about medical conditions, lab results, allergies, pregnancy, treatment, medicines, or supplements, "
         "tell the user to consult a clinician or dietitian. You do not have access to the user's reports."
     )
+    # Assemble from validated choices only. Never forward chat text or account data.
+    idea = "Give a concrete " + (context.meal or "meal") + " example for this idea: " + ANSWERS[topic]
+    if context.style:
+        idea += " " + STYLES[context.style][1]
+    idea += " Use plain text without markdown."
     try:
         response = httpx.post(
             f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
             timeout=20,
             headers={"x-goog-api-key": api_key},
             json={"systemInstruction": {"parts": [{"text": prompt}]},
-                  "contents": [{"role": "user", "parts": [{"text": "Give a concrete meal example for this idea: " + ANSWERS[topic]}]}],
+                  "contents": [{"role": "user", "parts": [{"text": idea}]}],
                   "generationConfig": {"temperature": 0.4, "maxOutputTokens": 512}},
         )
         response.raise_for_status()
@@ -62,6 +108,6 @@ def answer(question):
                        if not part.get("thought")).strip()
         if not text:
             raise ValueError("Gemini returned an empty answer")
-        return {"text": text, "localAI": True, "provider": "gemini"}
+        return {"text": text, "localAI": True, "provider": "gemini", "context": state}
     except (httpx.HTTPError, KeyError, IndexError, AttributeError, ValueError, TypeError):
         return fallback

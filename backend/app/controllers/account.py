@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.ranges import range_status
-from app.services.food import answer
+from app.services.food import FoodContext, answer
 from app.services.history import Reading, comparison, streak
 from app.services.pdf_service import ReportPage
 from app.store import (add_record, current_user, database, decode, digest, encode,
@@ -305,9 +305,10 @@ def remove(record_id: int, owner: int = Depends(current_user)):
 
 
 class Question(BaseModel):
+    context: FoodContext | None = None
     question: str = Field(min_length=1, max_length=500)
 
 
 @router.post("/food")
 def food(data: Question, owner: int = Depends(current_user)):
-    return answer(data.question)
+    return answer(data.question, data.context)
