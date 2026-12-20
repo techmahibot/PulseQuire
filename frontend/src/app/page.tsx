@@ -190,6 +190,27 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [user]);
 
+  // Verification often finishes in another tab. Keep unsaved profile edits intact.
+  useEffect(() => {
+    if (screen !== "Profile" || !user || user.email_verified || link) return;
+    let active = true;
+    const check = async () => {
+      try {
+        const account = await request<Pick<Account, "id" | "email_verified">>("home");
+        if (active && account.email_verified) {
+          setUser(current => current?.id === account.id ? { ...current, email_verified: true } : current);
+        }
+      } catch {
+        // A failed background check should not interrupt editing. Retry on focus.
+      }
+    };
+    window.addEventListener("focus", check);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", check);
+    };
+  }, [screen, user, link]);
+
   useEffect(() => {
     if (!feedback) return;
     const timer = window.setTimeout(() => setFeedback(""), 5000);
