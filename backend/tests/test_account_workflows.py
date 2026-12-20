@@ -316,3 +316,17 @@ def test_calendar_keeps_older_logs_and_longest_streak(accounts):
     assert saved["streak"] == 2
     assert saved["best_streak"] == 10
     assert other.get("/api/v1/home").json()["medicines"] == []
+
+
+def test_edit_schedule_preserves_history(accounts):
+    owner, other = accounts
+    data = {"name": "Example", "time": "08:15", "note": ""}
+    med = owner.post("/api/v1/medicines", json=data).json()["id"]
+    path = f"/api/v1/medicines/{med}"
+    day = owner.get("/api/v1/home").json()["today"]
+    owner.put(path, json={"day": day, "taken": True})
+    assert other.patch(path, json=data).status_code == 404
+    assert owner.patch(path, json={**data, "time": "24:15"}).status_code == 422
+    assert owner.patch(path, json={**data, "time": "17:30"}).status_code == 200
+    saved = owner.get("/api/v1/home").json()["medicines"][0]
+    assert (saved["time"], saved["days"], saved["started"]) == ("17:30", [day], day)

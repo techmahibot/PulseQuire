@@ -313,3 +313,18 @@ class Question(BaseModel):
 @router.post("/food")
 def food(data: Question, owner: int = Depends(current_user)):
     return answer(data.question, data.context)
+
+
+@router.patch("/medicines/{record_id}")
+def edit_medicine(record_id: int, data: Medicine, owner: int = Depends(current_user)):
+    with database() as db:
+        if not hosted:
+            db.execute("BEGIN IMMEDIATE")
+        query = "SELECT payload FROM records WHERE owner=? AND id=? AND kind='medicines'"
+        row = db.execute(query + (" FOR UPDATE" if hosted else ""), (owner, record_id)).fetchone()
+        if not row:
+            raise HTTPException(404, "Medicine unavailable.")
+        updated = {**decode(row["payload"]), **data.model_dump()}
+        db.execute("UPDATE records SET payload=? WHERE owner=? AND id=? AND kind='medicines'",
+                   (encode(updated), owner, record_id))
+    return {"ok": True}
