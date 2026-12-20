@@ -37,6 +37,9 @@ async def local_only(request: Request, call_next):
                            if (host := os.getenv(name))}
     if public_origin := os.getenv("MEDIBRIDGE_WEB_ORIGIN"):
         allowed_origins = {public_origin.rstrip("/")}
+    # Keep approved previous domains usable for existing sessions and links.
+    allowed_origins.update(origin.strip().rstrip("/") for origin in
+                           os.getenv("MEDIBRIDGE_EXTRA_ORIGINS", "").split(",") if origin.strip())
     if origin and origin not in allowed_origins:
         return JSONResponse({"detail": "Open the PulseQuire app."}, status_code=403)
     response = await call_next(request)
