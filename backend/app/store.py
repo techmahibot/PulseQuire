@@ -77,6 +77,9 @@ schema = """
           endpoint_hash TEXT PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
           subscription BLOB NOT NULL, last_slot TEXT);
         CREATE INDEX IF NOT EXISTS push_by_owner ON push_devices(owner);
+        CREATE TABLE IF NOT EXISTS push_checks(
+          endpoint_hash TEXT PRIMARY KEY REFERENCES push_devices(endpoint_hash) ON DELETE CASCADE,
+          ticket TEXT UNIQUE NOT NULL, due INTEGER NOT NULL, claimed INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS logs(
           medicine INTEGER REFERENCES records ON DELETE CASCADE, day TEXT, PRIMARY KEY(medicine,day));
 """

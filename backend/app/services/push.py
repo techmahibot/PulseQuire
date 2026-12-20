@@ -63,10 +63,10 @@ def schedule(slots):
     response.raise_for_status()
 
 
-def deliver(subscription):
+def deliver(subscription, *, test=False):
     try:
         with PushSession() as session:
-            response = webpush(subscription_info=subscription, data="check-in", ttl=300, timeout=6,
+            response = webpush(subscription_info=subscription, data="test" if test else "check-in", ttl=60 if test else 300, timeout=6,
                                vapid_private_key=os.environ["VAPID_PRIVATE_KEY"],
                                vapid_claims={"sub": config()}, requests_session=session)
             return response.status_code
