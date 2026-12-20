@@ -49,7 +49,7 @@ def test_truncation_and_quota_use_guide(requests, monkeypatch, status):
 def test_follow_up_keeps_topic_without_sending_chat_text(requests):
     first = food.answer("More fibre for breakfast please")
     second = food.answer("A quick lunch for Alice?", food.FoodContext(**first["context"]))
-    assert second["context"] == {"topic": "fibre", "meal": "lunch", "style": "quick"}
+    assert second["context"] == {"topic": "fibre", "meal": "lunch", "style": "quick", "diet": None}
     assert "Alice" not in str(requests)
     assert "lunch" in str(requests[-1])
     assert food.ANSWERS["fibre"] in str(requests[-1])
@@ -69,3 +69,10 @@ def test_reject_free_text_in_follow_up_context():
                  {"topic": "salt", "notes": "private"}):
         with pytest.raises(ValueError):
             food.FoodContext(**data)
+
+def test_quick_follow_up_retains_plant_preference(requests):
+    previous = food.answer("Vegan breakfast")
+    reply = food.answer("Make it quick", food.FoodContext(**previous["context"]))
+    assert reply["context"]["diet"] == "vegan"
+    assert "plant ingredients" in str(requests[-1])
+    assert "quick to prepare" in str(requests[-1])

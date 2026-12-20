@@ -36,12 +36,16 @@ class FoodContext(BaseModel):
     model_config = ConfigDict(extra="forbid")
     topic: Literal["fibre", "salt", "sugar", "vegetables", "fat", "balanced"]
     meal: Literal["breakfast", "lunch", "dinner", "snack"] | None = None
-    style: Literal["vegetarian", "vegan", "quick", "budget", "no-cook"] | None = None
+    diet: Literal["vegetarian", "vegan"] | None = None
+    style: Literal["quick", "budget", "no-cook"] | None = None
 
 
-STYLES = {
+DIETS = {
     "vegetarian": ("vegetarian", "Use vegetarian ingredients."),
     "vegan": ("vegan|plant.based", "Use only plant ingredients."),
+}
+
+STYLES = {
     "quick": ("quick|fast|easy", "Suggest something quick to prepare."),
     "budget": ("cheap|budget|affordable", "Use inexpensive staples."),
     "no-cook": ("no.cook|without cooking", "Use ready-to-eat ingredients without cooking."),
@@ -52,18 +56,22 @@ def context_for(question, previous):
     topic = food_topic(question)
     meal = next((m for m in ("breakfast", "lunch", "dinner", "snack")
                  if re.search(rf"\b{m}s?\b", question, re.I)), None)
+    diet = next((key for key, (words, _) in DIETS.items()
+                 if re.search(rf"\b({words})\b", question, re.I)), None)
     style = next((key for key, (words, _) in STYLES.items()
                   if re.search(rf"\b({words})\b", question, re.I)), None)
     follow_up = re.search(r"\b(another|alternative|different|instead|more ideas)\b", question, re.I)
-    if previous and (topic == "other" or (topic == "balanced" and meal)) and (meal or style or follow_up):
+    if previous and (topic == "other" or (topic == "balanced" and meal)) and (meal or diet or style or follow_up):
         topic = previous.topic
         meal = meal or previous.meal
         style = style or previous.style
     elif topic == "other":
-        if not style:
+        if not style and not diet:
             return None
         topic = "balanced"
-    return FoodContext(topic=topic, meal=meal, style=style)
+    if previous:
+        diet = diet or previous.diet
+    return FoodContext(topic=topic, meal=meal, style=style, diet=diet)
 
 
 def answer(question, previous=None):
@@ -88,6 +96,8 @@ def answer(question, previous=None):
     )
     # Assemble from validated choices only. Never forward chat text or account data.
     idea = "Give a concrete " + (context.meal or "meal") + " example for this idea: " + ANSWERS[topic]
+    if context.diet:
+        idea += " " + DIETS[context.diet][1]
     if context.style:
         idea += " " + STYLES[context.style][1]
     idea += " Use plain text without markdown."

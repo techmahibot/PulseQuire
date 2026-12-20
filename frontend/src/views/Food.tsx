@@ -10,7 +10,7 @@ const starters = [
   { title: "More vegetables", question: "How can I add vegetables to lunch?", icon: Salad },
 ];
 const topics = { fibre: "Fibre", sugar: "Sugar", salt: "Salt", vegetables: "Vegetables", fat: "Cooking fats", balanced: "Balanced meals" };
-type Context = {topic: keyof typeof topics; meal: string | null; style: string | null};
+type Context = {topic: keyof typeof topics; meal: string | null; diet: string | null; style: string | null};
 type Reply = {text: string; provider?: "gemini"; clinical?: boolean; context?: Context};
 type Turn = {question: string; reply?: Reply; error?: string};
 
@@ -25,7 +25,8 @@ function Answer({reply}: {reply: Reply}) {
       }}>{copy === "Copied" ? <Check size={15}/> : <Copy size={15}/>}{copy}</button>
     </div>
     <p>{reply.text}</p>
-    {reply.context && <small>{[topics[reply.context.topic], reply.context.meal, reply.context.style].filter(Boolean).join(" · ")}</small>}
+    {reply.context && !reply.provider && <small>Gemini is unavailable. This general tip may not match your preferences.</small>}
+    {reply.context && reply.provider && <small>{[topics[reply.context.topic], reply.context.meal, reply.context.diet, reply.context.style].filter(Boolean).join(" · ")}</small>}
   </div>;
 }
 
@@ -40,7 +41,7 @@ export function Food() {
   const followUps = context ? [
     context.meal === "dinner" ? "What about breakfast?" : "What about dinner?",
     context.style === "quick" ? "Make it budget friendly" : "Make it quick",
-    context.style === "vegetarian" ? "Make it vegan" : "Make it vegetarian",
+    context.diet === "vegan" ? "Try a snack" : context.diet === "vegetarian" ? "Make it vegan" : "Make it vegetarian",
   ] : starters.map(item => item.question);
 
   useEffect(() => {
