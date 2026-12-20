@@ -21,7 +21,7 @@ def upload_report(
     rotation: Annotated[int, Form()] = 0,
 ):
     if not acknowledged:
-        raise HTTPException(400, "Confirm that MediBridge can process the PDF.")
+        raise HTTPException(400, "Confirm that PulseQuire can process the PDF.")
     if rotation not in (0, 90, 180, 270):
         raise HTTPException(422, "Choose a scan rotation in steps of 90 degrees.")
     response.headers["Cache-Control"] = "no-store"

@@ -56,7 +56,7 @@ def authorize(client, sender, print_consent_url, reject_expiry=False):
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            message = callback.get("error", "Google approved Gmail sending. Return to MediBridge setup.")
+            message = callback.get("error", "Google approved Gmail sending. Return to PulseQuire setup.")
             self.wfile.write(message.encode())
 
     with HTTPServer(("127.0.0.1", 0), Handler) as server:

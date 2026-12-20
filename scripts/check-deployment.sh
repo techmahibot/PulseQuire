@@ -7,7 +7,7 @@ fetch() {
     curl --fail --silent --show-error --max-time 20 "$base/$1"
 }
 
-fetch '' | grep -q '<title>MediBridge'
+fetch '' | grep -q '<title>PulseQuire'
 fetch 'demo' | grep -q 'Explore a lab report'
 fetch 'api/v1/health' | python3 -c 'import json, sys; sys.exit(json.load(sys.stdin).get("ok") is not True)'
 if [ "${REQUIRE_EMAIL:-0}" = 1 ]; then
@@ -29,4 +29,4 @@ if [ "$status" != 401 ]; then
     printf 'Expected HTTP 401 from the signed-out dashboard, got %s\n' "$status" >&2
     exit 1
 fi
-printf 'MediBridge homepage, interactive demo, API, sample PDFs and session check passed.\n'
+printf 'PulseQuire homepage, interactive demo, API, sample PDFs and session check passed.\n'

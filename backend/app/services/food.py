@@ -88,7 +88,7 @@ def answer(question, previous=None):
         return fallback
     model = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
     prompt = (
-        "You are MediBridge's food and wellness assistant. Answer in 2 or 3 short sentences "
+        "You are PulseQuire's food and wellness assistant. Answer in 2 or 3 short sentences "
         "with practical, general food ideas. Do not diagnose or give individualized medical advice, "
         "recommend supplements, or advise stopping prescribed food or medicine. If the question asks "
         "about medical conditions, lab results, allergies, pregnancy, treatment, medicines, or supplements, "

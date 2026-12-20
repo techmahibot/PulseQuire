@@ -61,7 +61,7 @@ def test_gmail_refreshes_access_and_sends_fragment_links(account_email, monkeypa
     message = BytesParser(policy=policy.default).parsebytes(base64.urlsafe_b64decode(send["json"]["raw"]))
     assert message["To"].addresses[0].addr_spec == destination
     assert message["From"].addresses[0].addr_spec == settings.sender
-    expected = "Verify your MediBridge email" if purpose == "verify-email" else "Reset your MediBridge password"
+    expected = "Verify your PulseQuire email" if purpose == "verify-email" else "Reset your PulseQuire password"
     assert message["Subject"] == expected
     assert f"https://demo.example.invalid/#{purpose}={token}" in message.get_content().splitlines()
     assert lifetime in message.get_content()

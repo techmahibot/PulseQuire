@@ -53,7 +53,7 @@ def grant(member_id: int, data: ShareRequest, owner: int = Depends(current_user)
             (digest(data.email.casefold()), owner),
         ).fetchone()
         if viewer is None:
-            raise HTTPException(404, "Enter another MediBridge account’s verified email address.")
+            raise HTTPException(404, "Enter another PulseQuire account’s verified email address.")
         db.execute("INSERT INTO family_access(profile_id,viewer_id,granted_at) VALUES(?,?,?) "
                    "ON CONFLICT(profile_id,viewer_id) DO NOTHING", (member_id, viewer["id"], int(time.time())))
     return {"ok": True}

@@ -184,7 +184,7 @@ def home(owner: int = Depends(current_user)):
 
 @router.get("/account/export")
 def export_account(response: Response, owner: int = Depends(current_user)):
-    response.headers["Content-Disposition"] = 'attachment; filename="medibridge-export.json"'
+    response.headers["Content-Disposition"] = 'attachment; filename="pulsequire-export.json"'
     return account_snapshot(owner)
 
 

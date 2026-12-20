@@ -71,10 +71,10 @@ def access_token(settings: GmailSettings) -> str:
 
 def send_link(settings: GmailSettings, email: str, purpose: str, token: str) -> None:
     verify = purpose == VERIFICATION
-    subject = "Verify your MediBridge email" if verify else "Reset your MediBridge password"
+    subject = "Verify your PulseQuire email" if verify else "Reset your PulseQuire password"
     lifetime = "24 hours" if verify else "30 minutes"
     message = EmailMessage()
-    message["From"] = Address("MediBridge", addr_spec=settings.sender)
+    message["From"] = Address("PulseQuire", addr_spec=settings.sender)
     message["To"] = email
     message["Subject"] = subject
     message.set_content(f"{subject}\n\n{settings.origin}/#{purpose}={token}\n\n"
@@ -107,7 +107,7 @@ def issue_link(owner, email, purpose, settings):
         send_link(settings, email, purpose, token)
     except httpx.HTTPError as error:
         status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else "network"
-        logger.warning("MediBridge Gmail delivery could not be confirmed (%s).", status)
+        logger.warning("PulseQuire Gmail delivery could not be confirmed (%s).", status)
         # Keep the send cooldown even if the provider rejects the message.
         with database() as db:
             db.execute("UPDATE email_links SET expires=0 WHERE digest=?", (token_digest,))

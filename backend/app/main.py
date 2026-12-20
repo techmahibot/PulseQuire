@@ -11,7 +11,7 @@ from app.controllers.reports import router as reports_router
 
 from app.controllers.push import router as push_router
 
-app = FastAPI(title="MediBridge")
+app = FastAPI(title="PulseQuire")
 app.include_router(account_router)
 app.include_router(push_router)
 app.include_router(email_router)
@@ -38,7 +38,7 @@ async def local_only(request: Request, call_next):
     if public_origin := os.getenv("MEDIBRIDGE_WEB_ORIGIN"):
         allowed_origins = {public_origin.rstrip("/")}
     if origin and origin not in allowed_origins:
-        return JSONResponse({"detail": "Open the MediBridge app."}, status_code=403)
+        return JSONResponse({"detail": "Open the PulseQuire app."}, status_code=403)
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     return response
