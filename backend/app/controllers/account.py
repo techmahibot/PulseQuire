@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.ranges import range_status
 from app.services.food import FoodContext, answer
-from app.services.history import Reading, comparison, streak
+from app.services.history import Reading, best_streak, comparison, streak
 from app.services.pdf_service import ReportPage
 from app.store import (add_record, current_user, database, decode, digest, encode,
                        new_session, records, hosted)
@@ -147,7 +147,7 @@ def edit_profile(data: Profile, owner: int = Depends(current_user)):
     return {"ok": True}
 
 
-def account_snapshot(owner: int, *, include_all_logs: bool = False):
+def account_snapshot(owner: int):
     day = today()
     with database() as db:
         # The hosted connection starts its transaction on the first query.
@@ -169,7 +169,8 @@ def account_snapshot(owner: int, *, include_all_logs: bool = False):
         for med in medicines:
             days = {r["day"] for r in db.execute("SELECT day FROM logs WHERE medicine=?", (med["id"],))}
             med["streak"] = streak(days, day)
-            med["days"] = sorted(days) if include_all_logs else sorted(days)[-7:]
+            med["days"] = sorted(days)
+            med["best_streak"] = best_streak(med["days"])
     return dict(profile, email_verified=verified, id=owner, today=day, medicines=medicines, family=family,
                 reports=sorted(reports, key=lambda report: report["date"], reverse=True))
 
@@ -182,7 +183,7 @@ def home(owner: int = Depends(current_user)):
 @router.get("/account/export")
 def export_account(response: Response, owner: int = Depends(current_user)):
     response.headers["Content-Disposition"] = 'attachment; filename="medibridge-export.json"'
-    return account_snapshot(owner, include_all_logs=True)
+    return account_snapshot(owner)
 
 
 @router.delete("/account")

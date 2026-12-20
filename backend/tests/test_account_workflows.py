@@ -135,7 +135,7 @@ def test_export_and_delete_are_owner_scoped(accounts):
     assert exported.json()["email"] == "owner@example.invalid"
     assert len(account["medicines"]) == len(exported.json()["medicines"]) == 1
     assert len(exported.json()["medicines"][0]["days"]) == 10
-    assert len(owner.get("/api/v1/home").json()["medicines"][0]["days"]) == 7
+    assert owner.get("/api/v1/home").json()["medicines"][0]["days"] == exported.json()["medicines"][0]["days"]
     assert "password" not in exported.json()
 
     assert owner.request("DELETE", "/api/v1/account", json={"password": "wrong-password"}).status_code == 400
@@ -300,3 +300,19 @@ def test_family_sharing_is_verified_read_only_scoped_and_revocable(accounts):
     assert owner.put(share_url, json=invite).status_code == 200
     assert viewer.delete(f"/api/v1/family/shared/{member_id}").status_code == 200
     assert viewer.get(reports_url).status_code == 404
+
+
+def test_calendar_keeps_older_logs_and_longest_streak(accounts):
+    from app.store import database
+    owner, other = accounts
+    med = owner.post("/api/v1/medicines", json={"name": "Sample", "time": "08:00", "note": ""}).json()["id"]
+    today = date.fromisoformat(owner.get("/api/v1/home").json()["today"])
+    days = [(today - timedelta(days=i)).isoformat() for i in [*range(40, 30, -1), 1, 0]]
+    with database() as db:
+        for day in days:
+            db.execute("INSERT INTO logs VALUES(?,?)", (med, day))
+    saved = owner.get("/api/v1/home").json()["medicines"][0]
+    assert saved["days"] == days
+    assert saved["streak"] == 2
+    assert saved["best_streak"] == 10
+    assert other.get("/api/v1/home").json()["medicines"] == []

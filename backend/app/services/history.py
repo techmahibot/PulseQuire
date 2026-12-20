@@ -95,3 +95,15 @@ def streak(days: set[str], today: date) -> int:
         count += 1
         cursor -= timedelta(days=1)
     return count
+
+
+def best_streak(ordered_days: list[str]) -> int:
+    """Longest consecutive run in ascending, unique ISO calendar dates."""
+    best = run = 0
+    previous = None
+    for value in ordered_days:
+        day = date.fromisoformat(value)
+        run = run + 1 if previous and day - previous == timedelta(days=1) else 1
+        previous = day
+        best = max(best, run)
+    return best
