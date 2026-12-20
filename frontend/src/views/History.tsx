@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Plus, Printer, Trash2, X } from "lucide-react";
 import { ReportGuide } from "./ReportGuide";
-import { request, type Account, type FamilyMember, type Report, type RangeStatus, type Row, type Save } from "./client";
+import { type Account, type FamilyMember, type Report, type RangeStatus, type Row, type Save } from "./client";
 
 const rangeLabels = {
   above: "↑ Above reported range",
@@ -152,50 +152,4 @@ export function History({user, save, reports = user.reports, focusedReport}:{use
       document.body,
     )}
   </>;
-}
-
-type Change = {name:string;unit:string;previous:string;current:string;change:string;percent:string|null;ranges:string[]};
-type Comparison = {older:number;newer:number;changes:Change[]};
-
-export function Compare({reports}:{reports:Report[]}) {
-  const [first,setFirst] = useState(reports[1]?.id);
-  const [second,setSecond] = useState(reports[0]?.id);
-  const [result,setResult] = useState<Comparison>();
-  const [error,setError] = useState("");
-  useEffect(() => {
-    if (!first || !second || first === second) return;
-    let active = true;
-    request<Comparison>("compare?first="+first+"&second="+second)
-      .then(data => { if (active) setResult(data); })
-      .catch(e => { if (active) setError(e.message); });
-    return () => { active = false; };
-  }, [first,second]);
-  const label = (id:number) => {
-    const report = reports.find(r => r.id===id);
-    return report?.title+" · "+report?.date;
-  };
-  return <div className="left stack">
-    <h1>Compare reports</h1>
-    {reports.length < 2 ? <p>Save two reports with reviewed measurements to compare them here.</p> : <>
-      <div className="pair">{[first,second].map((id,i) =>
-        <label key={i}>Report {i+1}<select value={id} onChange={event=>{
-          setResult(undefined); setError("");
-          const change = i ? setSecond : setFirst;
-          change(Number(event.target.value));
-        }}>{reports.map(r => <option key={r.id} value={r.id}>{label(r.id)}</option>)}</select></label>)}</div>
-      {first === second && <p>Choose two different reports.</p>}
-      {error && <p role="alert">{error}</p>}
-      {result && <>
-        <p>{label(result.older)} → {label(result.newer)}</p>
-        <p>Only matching test names and units appear. Check the lab methods before interpreting changes. Same-day reports use the order saved.</p>
-        {!result.changes.length && <p>No matching measurements with the same units.</p>}
-        {result.changes.map(c => <div className="panel" key={c.name}>
-          <h2>{c.name}</h2>
-          <div className="row"><b>{c.previous} → {c.current} {c.unit}</b><b>{c.change} {c.unit} {c.percent && "("+c.percent+")"}</b></div>
-          <p>Ranges: {c.ranges.map(r => r || "unknown").join(" → ")}</p>
-          {c.ranges[0] !== c.ranges[1] && <strong>Reference ranges differ. Review with your clinician.</strong>}
-        </div>)}
-      </>}
-    </>}
-  </div>;
 }

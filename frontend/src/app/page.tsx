@@ -9,7 +9,7 @@ import { EmailLinkAction, useEmailLink } from "../views/EmailAccount";
 import { PatientReports } from "../views/Family";
 import { Trends } from "../views/Trends";
 import { ReportLibrary } from "../views/ReportLibrary";
-import { Compare } from "../views/History";
+import { Compare } from "../views/Compare";
 import { Medicines, Food, Profile } from "../views/Wellness";
 
 import { Dashboard } from "../views/Dashboard";
@@ -222,7 +222,7 @@ export default function Home() {
           {screen === "Upload" && <ReportUpload family={user.family} today={user.today} save={save} focusSamples={focusSamples} />}
           {screen === "Reports" && <ReportLibrary key={focusedReport ?? "library"} user={user} save={save}
             upload={() => navigate("Upload")} openSamples={openSamples} focusedReport={focusedReport} />}
-          {screen === "Compare" && <PatientReports user={user} render={reports => <Compare reports={reports} />} />}
+          {screen === "Compare" && <PatientReports user={user} render={reports => <Compare reports={reports} upload={() => navigate("Upload")} />} />}
           {screen === "Trends" && <PatientReports user={user} render={reports => <Trends reports={reports} />} />}
           {screen === "Medicines" && <Medicines user={user} save={save}/>}
           {screen === "Food assistant" && <Food />}
