@@ -33,8 +33,10 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 ### Medicine reminders
 
 - Choose **Medicines → Add medicine** and set a daily time in India Standard Time. Edit the schedule with the pencil button to keep its history.
-- Turn on **Browser reminders** on each device and allow notifications. Check for the test alert. The signed-in page checks for unlogged medicines during the scheduled minute. Browser suspension, connectivity and device settings can prevent alerts. There is no background push service.
-- For a reminder when the site is closed, choose **Add to calendar**, import the downloaded file once and check the calendar app’s notification settings. Each event repeats daily. Update or delete imported events separately when the schedule changes. Notifications and event titles omit medicine names.
+- Choose **Install MediBridge** on the sign-in page or in Profile. On iOS or iPadOS 16.4 and later, use Safari’s Share menu to add the app to your Home Screen and launch it there. See [WebKit’s Home Screen Web Push documentation](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
+- Turn on **Medicines → Background reminders** and allow notifications on each supported device. This also applies if you previously enabled the open-tab reminders. Alerts continue after sign-out. Disable them before sharing a device.
+- The service worker only caches a generic offline page. A network connection is required for account access, check-ins and delivery. Device settings and network delays can suppress alerts.
+- For an independent calendar reminder, choose **Add to calendar**, import the downloaded file once and check the calendar app’s notification settings. Each event repeats daily. Update or delete imported events separately when the schedule changes. Notifications and event titles omit medicine names.
 - Select a date in the calendar to review logs. The current streak counts consecutive days through today or yesterday. The best streak spans the entire saved history for each medicine. A blank log does not establish whether a medicine was taken.
 
 ## Architecture
@@ -108,6 +110,10 @@ The online wellness assistant uses Google Gemini when `GEMINI_API_KEY` is config
 <summary>Vercel deployment and storage</summary>
 
 The hosted demo uses a dedicated Neon PostgreSQL database and the Vercel production secret `MEDIBRIDGE_RECORD_KEY`. Keep the same key across deployments. The hosted PDF size limit is 4 MB. Local SQLite data and its key live in Git-ignored `backend/private`.
+
+Web Push needs a stable P-256 keypair in `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY` (base64url raw private key and uncompressed public point), a random `CRON_SECRET`, and `MEDIBRIDGE_WEB_ORIGIN` pointing to the production HTTPS origin. Keep private values server-side. Replacing the keypair requires devices to resubscribe.
+
+The deployment script registers a Vercel Queue consumer and a daily repair job. Each distinct daily time produces a delayed, signed job. The worker checks current schedules and logs, claims one notification per device and minute, and schedules the next day. Expired endpoints are removed. The queue contains no user IDs, medicine names or notes.
 
 Git-triggered Vercel deployments are disabled. From the repository root, stage Next.js and FastAPI together and deploy to the existing project.
 
