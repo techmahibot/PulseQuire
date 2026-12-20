@@ -12,7 +12,7 @@ export function ReminderSettings({id}: {id: number}) {
     let active = true;
     async function refresh() {
       if (!("PushManager" in window) || !("serviceWorker" in navigator) || !("Notification" in window)) {
-        if (active) setMessage("On iPhone or iPad, install MediBridge and open it from the Home Screen. Otherwise try a supported browser or Add to calendar.");
+        if (active) setMessage("On iPhone or iPad, install PulseQuire and open it from the Home Screen. Otherwise try a supported browser or Add to calendar.");
         return;
       }
       if (Notification.permission !== "granted") {
@@ -62,7 +62,7 @@ export function ReminderSettings({id}: {id: number}) {
       });
       await request("push/device", subscription.toJSON(), "PUT");
       setEnabled(true);
-      setMessage("Connected. Scheduled reminders can arrive when MediBridge is closed.");
+      setMessage("Connected. Scheduled reminders can arrive when PulseQuire is closed.");
     } catch (error) {
       setMessage(error instanceof DOMException ? "Couldn’t register this browser for push. Check notification settings or use Add to calendar." : (error as Error).message);
     } finally { setPending(false); }
@@ -109,15 +109,15 @@ export function downloadReminder(medicine: Medicine, today: string) {
   if (start <= now || medicine.days.includes(today)) start.setUTCDate(start.getUTCDate() + 1);
   const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").slice(0,15) + "Z";
   const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MediBridge//Daily reminder//EN",
-    "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@medibridge", "DTSTAMP:" + utc(now),
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PulseQuire//Daily reminder//EN",
+    "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@pulsequire", "DTSTAMP:" + utc(now),
     "DTSTART:" + utc(start), "DURATION:PT5M", "RRULE:FREQ=DAILY", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
-    "SUMMARY:MediBridge check-in", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
-    "DESCRIPTION:Review your MediBridge schedule", "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
+    "SUMMARY:PulseQuire check-in", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
+    "DESCRIPTION:Review your PulseQuire schedule", "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
   ];
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type:"text/calendar;charset=utf-8"}));
-  link.download = "medibridge-daily.ics";
+  link.download = "pulsequire-daily.ics";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

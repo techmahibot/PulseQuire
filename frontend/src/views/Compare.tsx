@@ -26,7 +26,7 @@ function Changes({ changes, older, newer }: { changes: Change[]; older: Report; 
   const visible = changes.filter(c => filters[filter](c) && c.name.toLowerCase().includes(search.trim().toLowerCase()));
   const unmatched = older.rows.length + newer.rows.length - 2 * changes.length;
   if (!changes.length) return <div className="comparePanel" role="status">
-    <h2>No matching readings</h2><p>Choose reports with the same test names and units. MediBridge doesn’t convert between units.</p>
+    <h2>No matching readings</h2><p>Choose reports with the same test names and units. PulseQuire doesn’t convert between units.</p>
   </div>;
   return <>
     <section className="comparePanel">

@@ -140,7 +140,7 @@ export function History({user, save, reports = user.reports, focusedReport}:{use
     </details>)}
     {printReport && createPortal(
       <section className="printReport">
-        <p>MediBridge · {printReport.visit ? "Doctor visit summary" : "Report summary"}</p>
+        <p>PulseQuire · {printReport.visit ? "Doctor visit summary" : "Report summary"}</p>
         <h1>{printReport.report.title}</h1>
         <p>Report date {printReport.report.date}</p>
         {nameFor(printReport.report) && <p>Profile · {nameFor(printReport.report)}</p>}

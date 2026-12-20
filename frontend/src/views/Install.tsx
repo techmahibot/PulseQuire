@@ -42,7 +42,7 @@ export function Install() {
       try { const result = await offer.prompt(); setHelp(result.outcome !== "accepted"); }
       catch { setHelp(true); }
       finally { clear(); }
-    }}><Download size={17}/>Install MediBridge</button>
+    }}><Download size={17}/>Install PulseQuire</button>
     {help && <div role="status">
       <p><b>iPhone or iPad</b> · Open in Safari, tap Share, then Add to Home Screen. Enable Open as Web App if shown.</p>
       <p><b>Android or desktop</b> · Open the browser menu and choose Install app or Add to Home screen if available.</p>

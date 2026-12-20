@@ -226,7 +226,7 @@ export default function ReportUpload({today, save, family, focusSamples = false}
         </select></label>}
         {file && <label className="check uploadConsent">
           <input type="checkbox" checked={acknowledged} disabled={busy} onChange={event => setAcknowledged(event.target.checked)} />
-          I agree to send this PDF to MediBridge to extract its text.
+          I agree to send this PDF to PulseQuire to extract its text.
         </label>}
         <div className="actions">
           <button className="primary" disabled={busy || Boolean(file && !acknowledged)}

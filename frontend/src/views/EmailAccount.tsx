@@ -39,7 +39,7 @@ export function EmailLinkAction({ link, close, onReset }: {
     <h1>{verify ? "Verify your email" : "Choose a new password"}</h1>
     {done ? <>
       <p role="status">{verify ? "Email verified." : "Password updated. Sign in with your new password."}</p>
-      <button className="primary" onClick={() => window.location.reload()}>Continue to MediBridge</button>
+      <button className="primary" onClick={() => window.location.reload()}>Continue to PulseQuire</button>
     </> : <form className="stack" onSubmit={async event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -63,7 +63,7 @@ export function EmailLinkAction({ link, close, onReset }: {
         <label>New password<input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></label>}
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{verify ? "Confirm email" : "Save new password"}</button>
-      <button type="button" disabled={busy} onClick={close}>Back to MediBridge</button>
+      <button type="button" disabled={busy} onClick={close}>Back to PulseQuire</button>
     </form>}
   </main>;
 }

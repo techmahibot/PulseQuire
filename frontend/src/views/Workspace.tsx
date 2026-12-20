@@ -58,7 +58,7 @@ export function Workspace({ user, screen, navigate, openReport, signOut, busy, c
   return <div className="appShell">
     <a className="skipLink" href="#workspace-content">Skip to content</a>
     <aside className="appSidebar">
-      <button className="brand appBrand" onClick={() => go("Overview")} aria-label="MediBridge overview"><Activity aria-hidden="true" />MediBridge</button>
+      <button className="brand appBrand" onClick={() => go("Overview")} aria-label="PulseQuire overview"><Activity aria-hidden="true" />PulseQuire</button>
       <button className="primary sidebarUpload" onClick={() => go("Upload")}><Upload size={18} />Upload report</button>
       <nav className="desktopNav" aria-label="Main navigation">
         {destinations.map(({name, icon: Icon}) =>
@@ -78,9 +78,9 @@ export function Workspace({ user, screen, navigate, openReport, signOut, busy, c
     <div className="appContent">
       <header className="appTopbar">
         <div className="topInner">
-          <button className="brand mobileBrand" onClick={() => go("Overview")} aria-label="MediBridge overview"><Activity aria-hidden="true" />MediBridge</button>
+          <button className="brand mobileBrand" onClick={() => go("Overview")} aria-label="PulseQuire overview"><Activity aria-hidden="true" />PulseQuire</button>
           <span className="workspaceLocation">{screen === "Upload" ? "Reports / Upload" : screen}</span>
-          <button className="searchTrigger" onClick={() => { search.current?.showModal(); searchInput.current?.focus(); }} aria-label="Search MediBridge">
+          <button className="searchTrigger" onClick={() => { search.current?.showModal(); searchInput.current?.focus(); }} aria-label="Search PulseQuire">
             <Search size={18} aria-hidden="true" /><span>Search workspace</span><kbd>⌘ / Ctrl K</kbd>
           </button>
           <button className="workspaceAvatar mobileAvatar" aria-label="Profile" onClick={() => go("Profile")}>{user.name.slice(0, 1).toUpperCase()}</button>
@@ -108,7 +108,7 @@ export function Workspace({ user, screen, navigate, openReport, signOut, busy, c
       <button disabled={busy} onClick={() => { mobile.current?.close(); signOut(); }}><LogOut size={18} />Sign out</button>
     </dialog>
     <dialog ref={search} className="workspaceDialog searchDialog" aria-labelledby="workspace-search-title" onClose={() => setQuery("")}>
-      <div className="dialogHead"><h2 id="workspace-search-title">Search MediBridge</h2>
+      <div className="dialogHead"><h2 id="workspace-search-title">Search PulseQuire</h2>
         <button className="iconButton" aria-label="Close search" onClick={() => search.current?.close()}><X size={20} /></button>
       </div>
       <form onSubmit={event => {

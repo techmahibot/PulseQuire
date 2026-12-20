@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "MediBridge",
-  "short_name": "MediBridge",
+  "name": "PulseQuire",
+  "short_name": "PulseQuire",
   "description": "Review lab results and track daily medicines.",
   "start_url": "/",
   "scope": "/",

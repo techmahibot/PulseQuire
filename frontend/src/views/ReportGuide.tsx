@@ -41,7 +41,7 @@ const labels: Record<"en" | "hi", Record<RangeStatus, string>> = {
     above: "The value is above the reported range.",
     below: "The value is below the reported range.",
     within: "The value is within the reported range.",
-    unknown: "MediBridge could not assess this value against the printed range.",
+    unknown: "PulseQuire could not assess this value against the printed range.",
   },
   hi: {
     above: "मान रिपोर्ट में दी गई सीमा से अधिक है।",

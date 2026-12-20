@@ -16,7 +16,7 @@ export default function Demo() {
 
   return <>
     <header><div className="demoBar">
-      <Link href="/" className="brand"><Activity aria-hidden="true"/>MediBridge</Link>
+      <Link href="/" className="brand"><Activity aria-hidden="true"/>PulseQuire</Link>
       <Link href="/" className="demoLogin">Sign in <ArrowRight size={16}/></Link>
     </div></header>
     <main className="samplePreview">

@@ -53,7 +53,7 @@ function AccountData({ save }: { save: Save }) {
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "medibridge-export.json";
+      link.download = "pulsequire-export.json";
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (cause) {
@@ -76,7 +76,7 @@ function AccountData({ save }: { save: Save }) {
         const data = new FormData(event.currentTarget);
         void save("account", { password: data.get("password") }, "DELETE");
       }}>
-        <p>This permanently removes your MediBridge account, reports, medicine history and recovery code.</p>
+        <p>This permanently removes your PulseQuire account, reports, medicine history and recovery code.</p>
         <label>Password for deletion<input name="password" type="password" required minLength={8} maxLength={128} autoComplete="current-password" /></label>
         <label>Type DELETE to confirm<input value={confirmation} onChange={event => setConfirmation(event.target.value)} required autoComplete="off" /></label>
         <button className="deleteButton" disabled={confirmation !== "DELETE"}>Permanently delete account</button>

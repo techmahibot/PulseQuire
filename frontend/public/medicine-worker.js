@@ -10,8 +10,8 @@ self.addEventListener("fetch", event => {
   }
 });
 self.addEventListener("push", event => {
-  event.waitUntil(self.registration.showNotification("MediBridge check-in", {
-    body: "Open MediBridge to review your schedule.",
+  event.waitUntil(self.registration.showNotification("PulseQuire check-in", {
+    body: "Open PulseQuire to review your schedule.",
     icon: "/bridge-192.png", tag: "medibridge-check-in"
   }));
 });

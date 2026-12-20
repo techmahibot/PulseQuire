@@ -16,7 +16,7 @@ type Turn = {question: string; reply?: Reply; error?: string};
 
 function Answer({reply}: {reply: Reply}) {
   const [copy, setCopy] = useState("Copy");
-  const source = reply.provider === "gemini" ? "Gemini" : reply.clinical ? "MediBridge guidance" : "MediBridge food guide";
+  const source = reply.provider === "gemini" ? "Gemini" : reply.clinical ? "PulseQuire guidance" : "PulseQuire food guide";
   return <div className="foodAnswer">
     <div className="foodByline"><Sparkles size={16}/>{source}
       <button type="button" onClick={async () => {
@@ -104,7 +104,7 @@ export function Food() {
           }}/>
         <button aria-label="Send question" disabled={busy || !draft.trim()}><Send size={20}/></button>
       </form>
-      <div className="foodPrivacy"><LockKeyhole size={15}/>Gemini receives preset topics only. Your wording and reports stay with MediBridge.</div>
+      <div className="foodPrivacy"><LockKeyhole size={15}/>Gemini receives preset topics only. Your wording and reports stay with PulseQuire.</div>
     </div>
     <p className="foodFoot">For personal lab results or dietary restrictions, ask a clinician. <a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet" target="_blank" rel="noreferrer">WHO healthy diet guidance</a></p>
   </div>;

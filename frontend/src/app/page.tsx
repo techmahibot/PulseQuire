@@ -28,7 +28,7 @@ function syncTabs() {
 }
 
 function Brand() {
-  return <div className="brand"><Activity aria-hidden="true" />MediBridge</div>;
+  return <div className="brand"><Activity aria-hidden="true" />PulseQuire</div>;
 }
 
 function Auth({ refresh, emailAvailable }: { refresh: () => Promise<void>; emailAvailable: boolean }) {
@@ -82,7 +82,7 @@ function Auth({ refresh, emailAvailable }: { refresh: () => Promise<void>; email
           <span>Explore a sample report<span>No account needed</span></span>
           <ArrowRight size={20}/>
         </Link>
-      <small>Use fictional details when exploring MediBridge.</small>
+      <small>Use fictional details when exploring PulseQuire.</small>
     </div>
     <main className="authBox">
       <form key={mode} className="stack" onSubmit={submit}>
@@ -223,7 +223,7 @@ export default function Home() {
   };
 
   if (link) return <EmailLinkAction key={link.token} link={link} close={closeLink} onReset={() => { clear(); syncTabs(); }} />;
-  if (loading) return <main>Opening MediBridge…</main>;
+  if (loading) return <main>Opening PulseQuire…</main>;
   if (!user) return <Auth refresh={refresh} emailAvailable={emailAvailable} />;
   function openReport(id: number) {
     navigate("Reports");
@@ -248,6 +248,6 @@ export default function Home() {
           {screen === "Food assistant" && <Food />}
           {screen === "Profile" && <Profile user={user} save={save} emailAvailable={emailAvailable} />}
         </fieldset>
-        <footer>MediBridge · Review lab results with a qualified healthcare professional. Not for emergencies.</footer>
+        <footer>PulseQuire · Review lab results with a qualified healthcare professional. Not for emergencies.</footer>
   </Workspace>;
 }
