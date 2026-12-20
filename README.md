@@ -30,6 +30,13 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 
 **Family and data controls.** Use **Profile** to manage private family profiles, download your account data as JSON, or delete the account after confirming your password. Choose a person when saving a report. Comparisons and trends keep each person's results separate.
 
+### Medicine reminders
+
+- Choose **Medicines → Add medicine** and set a daily time in India Standard Time. Edit the schedule with the pencil button to keep its history.
+- Turn on **Browser reminders** on each device and allow notifications. Check for the test alert. The signed-in page checks for unlogged medicines during the scheduled minute. Browser suspension, connectivity and device settings can prevent alerts. There is no background push service.
+- For a reminder when the site is closed, choose **Add to calendar**, import the downloaded file once and check the calendar app’s notification settings. Each event repeats daily. Update or delete imported events separately when the schedule changes. Notifications and event titles omit medicine names.
+- Select a date in the calendar to review logs. The current streak counts consecutive days through today or yesterday. The best streak spans the entire saved history for each medicine. A blank log does not establish whether a medicine was taken.
+
 ## Architecture
 
 ```mermaid
