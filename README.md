@@ -10,9 +10,13 @@ I built MediBridge as a solo full-stack project around a common problem. Lab res
 
 ## Two-minute demo
 
+> **Interview walkthrough**
+>
+> I built MediBridge so I could see what changed between two lab reports and trace each number back to the original page. I’ll show how a scanned page becomes a reviewed reading, why the comparison skips incompatible units, and how a reminder reaches a device after the app closes.
+
 **Start without an account.** Open the [sample report](https://medibridge-fawn-three.vercel.app/demo), select **Outside range**, and compare the two flagged readings with the original PDF. Switch to **Lipid panel** and select **Check details**. HDL has no printed range, so the app leaves its status unresolved. Use the report guide to explain a reading in English or Hindi.
 
-The public preview uses pre-extracted data from two fictional PDFs. The signed-in upload flow runs the extraction pipeline on demand. Use fictional details and the samples built into the app. On the dashboard, **Try a sample** opens the sample picker. Use **Search workspace** or **⌘/Ctrl+K** to jump to a report or tool.
+The public preview uses pre-extracted data from two fictional PDFs. The signed-in upload flow runs the extraction pipeline on demand. Use fictional details and the samples built into the app. On an empty dashboard, **Try a sample report** opens the sample picker. Use **Search workspace** or **⌘/Ctrl+K** to jump to a report or tool.
 
 1. **Review a report.** After signing up, go to **Reports → Upload report → Standard CBC**. Check the readings, enter a collection date, and save. The synthetic sample shows platelets above the reported range, haemoglobin below it, and WBC within it.
 2. **Compare two reports.** Save **Missing range** with a different date. Open it to see **Unable to assess** beside haemoglobin, then use **Compare** to see which measurements can be compared across both reports.
@@ -41,12 +45,14 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 
 ## Architecture
 
+[System overview](#system-overview) · [Report pipeline](#from-pdf-to-comparison) · [Background reminders](#reminders-with-the-app-closed) · [Engineering decisions](#engineering-decisions)
+
 ### System overview
 
 I deploy the Next.js app and FastAPI API under one Vercel domain. The browser sends its session cookie with same-origin requests. FastAPI checks the account before loading records or processing an upload.
 
 ```mermaid
-flowchart TB
+flowchart LR
     UI["Browser or installed app<br/>React and TypeScript"]
     subgraph Host["Vercel"]
         Web["Next.js<br/>Pages and app shell"]
@@ -57,10 +63,10 @@ flowchart TB
     UI -->|Load app| Web
     UI -->|/api/v1| API
     API --> PDF
-    API <-->|Read and write| DB[("Neon PostgreSQL")]
+    API <--> DB[("Neon PostgreSQL")]
     API -->|Scheduled times| Jobs
-    API -->|Preset food prompts| AI["Gemini"]
-    API -->|Account links| Mail["Gmail API"]
+    API --> AI["Gemini<br/>Preset food prompts"]
+    API --> Mail["Gmail API<br/>Account links"]
     classDef app fill:#dff5ec,stroke:#167560,color:#103f35
     classDef data fill:#e8efff,stroke:#4269a6,color:#203c68
     class UI,API app
@@ -77,19 +83,17 @@ The upload and save requests are separate. This gives the user a chance to catch
 
 ```mermaid
 flowchart TB
-    Upload["Upload PDF and confirm processing"] --> Read["PyMuPDF reads each page"]
-    Read --> Text{"Selectable text?"}
-    Text -->|Yes| Parse["Parse rows and retain page numbers"]
-    Text -->|No| Scan["Tesseract OCR"]
+    Read["PyMuPDF reads each uploaded page"]
+    Read -->|Selectable text| Parse["Parse rows with page numbers"]
+    Read -->|No text| Scan["Tesseract OCR"]
     Scan --> Parse
-    Parse --> Review["Review readings beside the PDF"]
-    Review -->|Edit a value, unit or range| Check["Recheck the printed range"]
+    Parse --> Review["Review and edit readings"]
+    Review -->|Edits| Check["Recheck ranges"]
     Check --> Review
-    Review -->|Confirm person and date| Save[("Save reviewed report")]
+    Review -->|Confirm and save| Save[("Reviewed reports")]
     Save --> Pair["Compare two reports for one person"]
-    Pair --> Match{"Same test name and unit?"}
-    Match -->|Yes| Delta["Show change and both range statuses"]
-    Match -->|No| Skip["Exclude unmatched readings"]
+    Pair -->|Same name and unit| Delta["Show change and both range statuses"]
+    Pair -->|No match| Skip["Exclude reading"]
     classDef review fill:#fff0cf,stroke:#aa711b,color:#67400a
     classDef result fill:#dff5ec,stroke:#167560,color:#103f35
     class Review,Check review
