@@ -11,10 +11,10 @@ const groups = [
   ["unknown", "Unassessed", "#c1caca"],
 ] as const;
 
-export function ReportSnapshot({ user, openReport, openSamples }: {
+export function ReportSnapshot({ user, selected, setSelected, openReport, openSamples }: {
+  selected?: number; setSelected: (id: number) => void;
   user: Account; openReport: (id: number) => void; openSamples: () => void;
 }) {
-  const [selected, setSelected] = useState<number>();
   const [filter, setFilter] = useState<RangeStatus>();
   const saved = user.reports.find(r => r.id === selected) ?? user.reports[0];
   const report = saved ?? samples[0];

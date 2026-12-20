@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowDownUp, CalendarDays, ChartLine, Check, ChevronRight, FileText, Pill, Users, Upload,
 } from "lucide-react";
@@ -9,9 +10,10 @@ const reportDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "sh
 const clock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 
 export function Dashboard({ user, go, openReport, openSamples, save }: {
-  user: Account; go: (screen: Screen) => void; openReport: (id: number) => void;
+  user: Account; go: (screen: Screen, reportId?: number) => void; openReport: (id: number) => void;
   openSamples: () => void; save: Save;
 }) {
+  const [selected, setSelected] = useState(user.reports[0]?.id);
   const taken = user.medicines.filter(med => med.days.includes(user.today)).length;
   const todayDisplay = new Intl.DateTimeFormat("en-IN", {
     weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
@@ -34,7 +36,7 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
       <button className="primary" onClick={() => go("Upload")}><Upload size={18} />Upload report</button>
     </div>
     <div className="dashboardColumns">
-      <ReportSnapshot user={user} openReport={openReport} openSamples={openSamples}/>
+      <ReportSnapshot user={user} selected={selected} setSelected={setSelected} openReport={openReport} openSamples={openSamples}/>
       <section className="dashCard" aria-labelledby="dashboard-medicines">
         <div className="dashCardHead"><h2 id="dashboard-medicines">Today’s medicines</h2>
           <button className="dashLink" onClick={() => go("Medicines")}>Manage</button>
@@ -65,7 +67,7 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
       </section>
     </div>
     <div className="dashTools">
-      {tools.map(({label,icon: Icon,screen}) => <button key={screen} onClick={() => go(screen)}>
+      {tools.map(({label,icon: Icon,screen}) => <button key={screen} onClick={() => go(screen, screen === "Profile" ? undefined : selected)}>
         <Icon size={20}/>{label}<ChevronRight size={16}/>
       </button>)}
     </div>

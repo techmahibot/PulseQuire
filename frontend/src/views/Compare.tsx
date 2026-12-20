@@ -82,9 +82,13 @@ function Results({ older, newer }: { older: Report; newer: Report }) {
   return <Changes changes={result.changes} older={older} newer={newer}/>;
 }
 
-export function Compare({reports, upload}: {reports:Report[]; upload:()=>void}) {
+export function Compare({reports, upload, initialReport}: {reports:Report[]; initialReport?: number; upload:()=>void}) {
   const options = reports.filter(r => r.rows.length).sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id);
-  const [pair, setPair] = useState([options[1]?.id, options[0]?.id]);
+  const [pair, setPair] = useState(() => {
+    const index = Math.max(0, options.findIndex(r => r.id === initialReport));
+    const later = Math.max(0, Math.min(index, options.length - 2));
+    return [options[later + 1]?.id, options[later]?.id];
+  });
   const selected = options.filter(r => pair.includes(r.id));
   const [newer, older] = selected;
   return <div className="stack comparison">

@@ -126,9 +126,9 @@ export default function Home() {
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function navigate(name: Screen) {
+  function navigate(name: Screen, reportId?: number) {
     setScreen(name);
-    setFocusedReport(undefined);
+    setFocusedReport(reportId);
     setFocusSamples(false);
     setFeedback("");
     setError("");
@@ -222,8 +222,8 @@ export default function Home() {
           {screen === "Upload" && <ReportUpload family={user.family} today={user.today} save={save} focusSamples={focusSamples} />}
           {screen === "Reports" && <ReportLibrary key={focusedReport ?? "library"} user={user} save={save}
             upload={() => navigate("Upload")} openSamples={openSamples} focusedReport={focusedReport} />}
-          {screen === "Compare" && <PatientReports user={user} render={reports => <Compare reports={reports} upload={() => navigate("Upload")} />} />}
-          {screen === "Trends" && <PatientReports user={user} render={reports => <Trends reports={reports} />} />}
+          {screen === "Compare" && <PatientReports user={user} initialReport={focusedReport} render={reports => <Compare reports={reports} initialReport={focusedReport} upload={() => navigate("Upload")} />} />}
+          {screen === "Trends" && <PatientReports user={user} initialReport={focusedReport} render={reports => <Trends reports={reports} />} />}
           {screen === "Medicines" && <Medicines user={user} save={save}/>}
           {screen === "Food assistant" && <Food />}
           {screen === "Profile" && <Profile user={user} save={save} emailAvailable={emailAvailable} />}

@@ -29,8 +29,8 @@ export function Family({ members, reports, save }: {
   </section>;
 }
 
-export function PatientReports({ user, render }: { user: Account; render: (reports: Report[]) => ReactNode }) {
-  const [selected, setSelected] = useState("");
+export function PatientReports({ user, render, initialReport }: { user: Account; initialReport?: number; render: (reports: Report[]) => ReactNode }) {
+  const [selected, setSelected] = useState(() => String(user.reports.find(r => r.id === initialReport)?.family_id ?? ""));
   const familyId = selected ? Number(selected) : null;
   return <>
     {user.family.length > 0 && <label className="patientFilter">Person<select value={selected}
