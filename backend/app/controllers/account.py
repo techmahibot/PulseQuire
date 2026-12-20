@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
+import httpx
+from app.services import push
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -269,9 +271,19 @@ class Medicine(BaseModel):
     note: str = Field(max_length=100)
 
 
+def schedule_reminder(owner, minute):
+    try:
+        if minute in push.times(owner):
+            push.schedule([minute])
+    except httpx.HTTPError:
+        return False
+    return True
+
+
 @router.post("/medicines")
 def add_medicine(data: Medicine, owner: int = Depends(current_user)):
-    return {"id": add_record(owner, "medicines", dict(data.model_dump(), started=today().isoformat()))}
+    record_id = add_record(owner, "medicines", dict(data.model_dump(), started=today().isoformat()))
+    return {"id": record_id, "scheduled": schedule_reminder(owner, data.time)}
 
 
 class CheckIn(BaseModel):
@@ -327,4 +339,4 @@ def edit_medicine(record_id: int, data: Medicine, owner: int = Depends(current_u
         updated = {**decode(row["payload"]), **data.model_dump()}
         db.execute("UPDATE records SET payload=? WHERE owner=? AND id=? AND kind='medicines'",
                    (encode(updated), owner, record_id))
-    return {"ok": True}
+    return {"ok": True, "scheduled": schedule_reminder(owner, data.time)}

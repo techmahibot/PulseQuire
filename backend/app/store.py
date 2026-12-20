@@ -73,6 +73,10 @@ schema = """
           viewer_id INTEGER REFERENCES users ON DELETE CASCADE,
           granted_at INTEGER NOT NULL, PRIMARY KEY(profile_id,viewer_id));
         CREATE INDEX IF NOT EXISTS family_access_by_viewer ON family_access(viewer_id);
+        CREATE TABLE IF NOT EXISTS push_devices(
+          endpoint_hash TEXT PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+          subscription BLOB NOT NULL, last_slot TEXT);
+        CREATE INDEX IF NOT EXISTS push_by_owner ON push_devices(owner);
         CREATE TABLE IF NOT EXISTS logs(
           medicine INTEGER REFERENCES records ON DELETE CASCADE, day TEXT, PRIMARY KEY(medicine,day));
 """
