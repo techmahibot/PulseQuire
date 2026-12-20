@@ -59,3 +59,8 @@
   .medPage .medHeading h1 { font-size:26px; }
   .monthNav strong { font-size:14px; }
 }
+.medCalendar { scroll-margin-top:84px; }
+.jumpCalendar { display:none; }
+@media(max-width:1000px) and (min-width:851px), (max-width:735px) {
+  .jumpCalendar { display:flex; color:var(--teal); margin-block:-10px; width:fit-content; }
+}

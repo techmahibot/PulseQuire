@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarPlus, Check, Clock3, Flame, Pencil, Pill, Plus, Trash2, Trophy } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Clock3, Flame, Pencil, Pill, Plus, Trash2, Trophy } from "lucide-react";
 import type { Account, Medicine, Save } from "./client";
 import { MedicineCalendar } from "./MedicineCalendar";
 import { downloadReminder, ReminderSettings } from "./Reminders";
@@ -32,6 +32,11 @@ export function Medicines({user,save}: {user:Account;save:Save}) {
     <div className="medHeading"><h1>Medicines</h1>
       {editing === null && <button className="primary" onClick={()=>setEditing("new")}><Plus size={18}/>Add medicine</button>}
     </div>
+    {meds.length > 0 && <button className="jumpCalendar" onClick={() => {
+      const calendar = document.getElementById("medicine-calendar");
+      calendar?.scrollIntoView({block:"start"});
+      calendar?.focus({preventScroll:true});
+    }}><CalendarDays size={17}/>View check-in calendar</button>}
     <ReminderSettings id={user.id}/>
     {editing === "new" && <ScheduleForm save={save} close={close}/>}
     {meds.length ? <div className="medLayout">

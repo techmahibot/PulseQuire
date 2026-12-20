@@ -23,7 +23,7 @@ export function MedicineCalendar({ medicines, today }: { medicines:Medicine[]; t
   const count = new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0)).getUTCDate();
   const scheduled = (day:string) => list.filter(m => !m.started || m.started <= day);
   const visible = scheduled(selected);
-  return <section className="medBox medCalendar">
+  return <section className="medBox medCalendar" id="medicine-calendar" tabIndex={-1} aria-label="Check-in calendar">
     <h2>Check-in calendar</h2>
     <select aria-label="Filter calendar by medicine" value={match ? filter : ""} onChange={e => {setFilter(e.target.value); setSelected(today);}}>
       <option value="">All medicines</option>
