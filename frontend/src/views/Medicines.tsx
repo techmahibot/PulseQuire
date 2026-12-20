@@ -1,3 +1,4 @@
+import { Install } from "./Install";
 import { useState } from "react";
 import { CalendarDays, CalendarPlus, Check, Clock3, Flame, Pencil, Pill, Plus, Trash2, Trophy } from "lucide-react";
 import type { Account, Medicine, Save } from "./client";
@@ -38,6 +39,7 @@ export function Medicines({user,save}: {user:Account;save:Save}) {
       calendar?.focus({preventScroll:true});
     }}><CalendarDays size={17}/>View check-in calendar</button>}
     <ReminderSettings id={user.id}/>
+    <Install/>
     {editing === "new" && <ScheduleForm save={save} close={close}/>}
     {meds.length ? <div className="medLayout">
       <div className="medSchedule">

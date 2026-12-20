@@ -1,3 +1,4 @@
+import { Install } from "./Install";
 import { useState } from "react";
 import { EmailVerification } from "./EmailAccount";
 import { FamilySharing } from "./FamilySharing";
@@ -88,6 +89,7 @@ export function Profile({user,save,emailAvailable}:Props & {emailAvailable:boole
   const [editing,setEditing] = useState(false);
   return <div className="stack left">
     <h1>Your profile</h1>
+    <Install/>
     <form className="stack panel" onSubmit={async event=>{
       event.preventDefault();
       const data = new FormData(event.currentTarget);

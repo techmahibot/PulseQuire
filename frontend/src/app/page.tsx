@@ -1,5 +1,6 @@
 "use client";
 
+import { Install } from "../views/Install";
 import Link from "next/link";
 import { Activity, FileChartColumn, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -111,6 +112,7 @@ function Auth({ refresh, emailAvailable }: { refresh: () => Promise<void>; email
           {emailReset && <button disabled={busy} type="button" onClick={() => changeMode("reset")}>Use recovery code</button>}
           {reset && emailAvailable && <button disabled={busy} type="button" onClick={() => changeMode("email-reset")}>Use email link</button>}
         </div>
+        <Install/>
         <Link href="/privacy" style={{ color: "var(--muted)", fontSize: 14 }}>Privacy policy</Link>
       </form>
     </main>
@@ -142,6 +144,18 @@ export default function Home() {
     identify(account.id);
     setUser(account);
   }
+  useEffect(() => {
+    if (!user || !("serviceWorker" in navigator)) return;
+    if (new URLSearchParams(location.search).get("view") === "medicines") {
+      history.replaceState(null,"","/");
+      queueMicrotask(() => navigate("Medicines"));
+    }
+    const open = (event: MessageEvent) => {
+      if (event.data === "open-medicines") navigate("Medicines");
+    };
+    navigator.serviceWorker.addEventListener("message",open);
+    return () => navigator.serviceWorker.removeEventListener("message",open);
+  }, [user]);
   const clear = useCallback(() => {
     identify();
     setUser(null);

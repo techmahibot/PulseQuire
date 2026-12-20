@@ -141,3 +141,17 @@
 .checkWeek button[aria-pressed=true] { background:var(--brand-deep); color:white; }
 .checkWeek strong { font-size:15px; }
 .checkWeek small { display:block; margin-top:10px; color:var(--muted); overflow-wrap:anywhere; }
+
+.installApp button { color:var(--teal); font-weight:650; }
+.installApp [role=status] { background:white; padding:14px; border-radius:14px; border:1px solid var(--line); }
+.installApp p { font-size:14px; }
+.installApp p + p { margin-top:8px; }
+@media (max-width:850px) {
+  .appTopbar { padding-top:env(safe-area-inset-top); }
+  .mobileNav { padding-bottom:calc(6px + env(safe-area-inset-bottom)); }
+  .mobileNav button, .medControls button, .monthNav button { min-height:44px; }
+  .appMain, .topInner { width:calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+  .authBox { padding-bottom:calc(32px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom)); }
+  input, select, textarea { font-size:16px; }
+}
