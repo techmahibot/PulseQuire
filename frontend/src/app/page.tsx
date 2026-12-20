@@ -200,7 +200,7 @@ export default function Home() {
     setBusy(true);
     setError("");
     try {
-      const result = await request<{id?: number}>(path, data, method);
+      const result = await request<{id?: number; scheduled?: boolean}>(path, data, method);
       if (path === "logout" || path === "account") { syncTabs(); return clear(); }
       await refresh();
       if (path === "reports") {
@@ -208,7 +208,7 @@ export default function Home() {
         setFocusedReport(result.id);
         setFeedback("Report saved to your library.");
       } else if (path === "medicines" || (method === "PATCH" && path.startsWith("medicines/"))) {
-        setFeedback("Medicine schedule saved.");
+        setFeedback(result.scheduled === false ? "Schedule saved, but alerts couldn’t be scheduled. Retry by saving the schedule again." : "Medicine schedule saved.");
       } else if (path.startsWith("medicines/")) {
         setFeedback("taken" in data && data.taken ? "Medicine check-in saved." : "Medicine check-in undone.");
       }

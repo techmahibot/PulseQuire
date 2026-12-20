@@ -13,6 +13,8 @@ export default function Privacy() {
       <h2>Google and email delivery</h2>
       <p>Only the operator connects a Google account to MediBridge Mail. We check the sender’s email address and store the authorization credentials in Vercel to send verification and password reset links through Gmail. Google processes the recipient address and message. These messages contain no report readings. MediBridge does not request inbox access.</p>
       <p>The operator can disconnect the sender in <a href="https://myaccount.google.com/connections">Google Account connections</a>. This stops future delivery until the sender reconnects.</p>
+      <h2>Optional notifications</h2>
+      <p>When you enable background reminders, we store an encrypted browser subscription for this account. Vercel queues scheduled times. Your browser’s push service delivers a generic check-in alert without medicine names or notes. Reminders continue after sign-out. Turn them off under Medicines on each device before sharing it. Calendar imports must be removed separately.</p>
       <h2>Food assistant</h2>
       <p>Our server matches your question to a topic. For supported topics it can send a preset prompt to Google Gemini. Your original question, report and account details are excluded from that prompt.</p>
       <h2>Sharing and deletion</h2>

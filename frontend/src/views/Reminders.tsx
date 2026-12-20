@@ -1,72 +1,79 @@
 import { useEffect, useState } from "react";
 import { Bell, BellRing, X } from "lucide-react";
-import type { Account, Medicine } from "./client";
+import { request, type Account, type Medicine } from "./client";
 
-const preference = (id: number) => "mb-alerts-" + id;
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-
-async function notify(tag: string, test = false) {
-  const options = { tag, body: test ? "Test alert received." : "Open MediBridge to review your schedule." };
-  if ("serviceWorker" in navigator) {
-    await navigator.serviceWorker.register("/medicine-worker.js");
-    const registration = await navigator.serviceWorker.ready;
-    await registration.showNotification("MediBridge check-in", options);
-  } else {
-    new Notification("MediBridge check-in", options);
-  }
-}
 
 export function ReminderSettings({id}: {id: number}) {
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   useEffect(() => {
-    function refresh() {
+    let active = true;
+    async function refresh() {
+      if (!("PushManager" in window) || !("serviceWorker" in navigator) || !("Notification" in window)) {
+        if (active) setMessage("On iPhone or iPad, install MediBridge and open it from the Home Screen. Otherwise try a supported browser or Add to calendar.");
+        return;
+      }
+      if (Notification.permission !== "granted") {
+        if (active) setEnabled(false);
+        return;
+      }
       try {
-        setEnabled("Notification" in window && Notification.permission === "granted" && localStorage.getItem(preference(id)) === "on");
-      } catch { setEnabled(false); }
+        const registration = await navigator.serviceWorker.getRegistration("/");
+        const sub = await registration?.pushManager.getSubscription();
+        const status = sub && await request<{enabled:boolean}>("push/status",sub.toJSON());
+        if (active) setEnabled(!!status?.enabled);
+      } catch {
+        if (active) setMessage("Couldn’t check this device. Reconnect and try again.");
+      }
     }
-    refresh();
-    window.addEventListener("storage", refresh);
+    void refresh();
     window.addEventListener("focus", refresh);
-    return () => {
-      window.removeEventListener("storage", refresh);
-      window.removeEventListener("focus", refresh);
-    };
+    return () => { active = false; window.removeEventListener("focus",refresh); };
   }, [id]);
 
   async function toggle() {
     setPending(true);
     try {
+      if (!("Notification" in window && "serviceWorker" in navigator && "PushManager" in window)) {
+        setMessage("Web Push isn’t available here. On iPhone or iPad open the installed app. You can also use Add to calendar.");
+        return;
+      }
+      if (!enabled && await Notification.requestPermission() !== "granted") {
+        setMessage("Allow notifications in your device’s site settings, or use Add to calendar.");
+        return;
+      }
+      await navigator.serviceWorker.register("/medicine-worker.js");
+      const registration = await navigator.serviceWorker.ready;
+      const existing = await registration.pushManager.getSubscription();
       if (enabled) {
-        localStorage.removeItem(preference(id));
+        if (existing) {
+          await request("push/device", existing.toJSON(), "DELETE");
+          await existing.unsubscribe();
+        }
         setEnabled(false);
-        setMessage("Browser reminders are off on this device.");
+        setMessage("Background reminders are off on this device.");
         return;
       }
-      if (!("Notification" in window)) {
-        setMessage("This browser doesn’t support alerts. Use Add to calendar instead.");
-        return;
-      }
-      if (await Notification.requestPermission() !== "granted") {
-        setMessage("Notifications are off. Allow them in your browser’s site settings or use Add to calendar.");
-        return;
-      }
-      await notify("mb-test", true);
-      localStorage.setItem(preference(id), "on");
+      const {key} = await request<{key:string}>("push/key");
+      const subscription = existing ?? await registration.pushManager.subscribe({
+        userVisibleOnly:true, applicationServerKey:key,
+      });
+      await request("push/device", subscription.toJSON(), "PUT");
       setEnabled(true);
-      setMessage("Test alert sent. Keep MediBridge open and signed in for daily alerts.");
-    } catch {
-      setMessage("Couldn’t update alerts. Check site permissions or use Add to calendar.");
+      setMessage("Connected. Scheduled reminders can arrive when MediBridge is closed.");
+    } catch (error) {
+      setMessage(error instanceof DOMException ? "Couldn’t register this browser for push. Check notification settings or use Add to calendar." : (error as Error).message);
     } finally { setPending(false); }
   }
 
   return <section className="reminderSettings">
-    <Bell size={21}/><div><strong>Browser reminders</strong>
-      <p>Alerts work while this site is running. For reminders when closed, import each medicine into your calendar.</p>
+    <Bell size={21}/><div><strong>Background reminders</strong>
+      <p>Get a private alert on this device, even when the app is closed. Reminders stay on after sign-out until you turn them off.</p>
       {message && <p role="status">{message}</p>}
     </div>
-    <button role="switch" aria-checked={enabled} aria-label="Browser reminders" disabled={pending} onClick={toggle}>
+    <button role="switch" aria-checked={enabled} aria-label="Background reminders" disabled={pending} onClick={toggle}>
       {pending ? "Checking…" : enabled ? "On" : "Off"}<span/>
     </button>
   </section>;
@@ -87,20 +94,6 @@ export function ReminderBanner({user, open}: {user:Account; open:()=>void}) {
     window.addEventListener("focus", tick);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
   }, [user.today]);
-
-  useEffect(() => {
-    if (!due || !("Notification" in window) || Notification.permission !== "granted") return;
-    const key = preference(user.id);
-    const marker = key + "-last";
-    async function send() {
-      if (localStorage.getItem(key) !== "on" || localStorage.getItem(marker) === slot) return;
-      await notify("mb-check-in-" + slot);
-      localStorage.setItem(marker, slot);
-    }
-    // Serialize checks across tabs. The banner still works without storage or OS permissions.
-    const task = navigator.locks ? navigator.locks.request(key, send) : send();
-    void task.catch(() => {});
-  }, [due, slot, user.id]);
 
   if (!due || dismissed === slot) return null;
   return <div className="medicineNotice" role="status"><BellRing size={20}/>
