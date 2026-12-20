@@ -54,24 +54,16 @@
   .mobileSheet { margin-bottom: max(12px, env(safe-area-inset-bottom)); }
 }
 .dashboard { display: grid; gap: 22px; }
-.reportBanner { border-radius: 12px; background: var(--brand-deep); padding: clamp(20px, 3vw, 32px); color: white; }
-.reportBanner p { margin-top: 8px; color: var(--brand-pale); }
-.reportBanner .dashboardDate { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; font-size: 14px; }
-.bannerActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.bannerActions .primary { color: var(--brand-deep); background: #b9efce; }
-.bannerActions .primary:hover { background: #d9f9e4; }
-.bannerActions :focus-visible { outline-color: white; }
-.bannerSecondary { border: 1px solid #85a99c; border-radius: 11px; padding: 0 17px; color: white; }
-.bannerSecondary:hover { background: #245347; color: white; }
-.dashboardMetrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
-.metricCard { min-height: 64px; padding: 8px 14px; text-align: left; }
-.metricCard + .metricCard { border-inline-start: 1px solid var(--line); }
-.metricCard:is(:hover, :focus-visible), .reportListItem:is(:hover, :focus-visible) { background: white; }
-.metricCard > svg:last-child, .reportListItem > svg:last-child { margin-left: auto; }
-.metricCard strong { font-size: 21px; color: var(--ink); line-height: 1.2; display: block; font-variant-numeric: tabular-nums; }
-.metricCard small, .dashboardList small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
-.dashboardColumns { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: start; gap: 24px; }
-.dashCard { min-width: 0; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.dashWelcome, .dashboardDate { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.dashWelcome { justify-content:space-between; gap:16px; }
+.dashWelcome h1 { margin-top:5px; overflow-wrap:anywhere; }
+.dashboardDate { font-size:14px; }
+.dashboardList small { display:block; font-size:13px; color:var(--muted); }
+.reportListItem > svg:last-child, .dashTools button > svg:last-child { margin-left:auto; }
+.reportListItem span, .quickMedicine strong { overflow-wrap:anywhere; }
+.reportListItem:hover { background:var(--page); }
+.dashboardColumns { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap:20px; align-items:start; }
+.dashCard { min-width:0; background:white; border:1px solid var(--line); border-radius:22px; padding:clamp(16px,2vw,26px); }
 .dashCardHead { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
 .dashCard h2 { font-size: 21px; line-height: 1.2; }
 .dashLink { color: #0a6a58; font-size: 13px; gap: 6px; }
@@ -90,14 +82,21 @@
 .checkIn { border-radius: 9px; padding: 0 10px; background: #f0f6f3; color: #175c4c; font-size: 12px; flex: none; }
 .checkIn.isTaken { background: #e0f4e9; }
 .checkIn:hover { background: #cceadb; }
-.dashTools { display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.appMain .samples { scroll-margin-top: 82px; }
-@media (max-width: 660px) {
-  .dashboard { gap: 15px; }
-  .metricCard { padding: 8px; }
-  .metricCard > svg:last-child { display: none; }
-  .dashboardColumns { grid-template-columns: 1fr; gap: 13px; }
-  .bannerActions button { padding: 0 12px; gap: 6px; }
+.dashboardColumns .dashCard { align-self:stretch; display:flex; flex-direction:column; }
+.dashboardColumns .dashEmpty { flex:1; align-content:center; justify-items:center; text-align:center; padding:24px 6%; gap:10px; color:var(--teal); }
+.dashTools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.dashTools button { background:white; padding:15px; color:var(--ink); border:1px solid var(--line); border-radius:16px; text-align:left; }
+.dashTools button:hover { border-color:var(--teal); background:#ecfaf4; }
+.dashTools svg:first-child, .reportListIcon { color:var(--teal); background:#dcf6ec; width:38px; height:38px; padding:9px; border-radius:12px; }
+.dashTools button:nth-child(2) svg:first-child { color:#3458a0; background:#e8efff; }
+.dashTools button:nth-child(3) svg:first-child { color:#7549aa; background:#f2eaff; }
+.appMain .samples { scroll-margin-top:82px; }
+@media (max-width:1030px) and (min-width:851px), (max-width:735px) {
+  .dashboardColumns { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .dashboard { gap:16px; grid-template-columns:minmax(0,1fr); }
+  .dashTools { gap:8px; }
+  .dashTools button { flex-direction:column; padding:12px 4px; font-size:13px; text-align:center; }
+  .dashTools button svg:last-child { display:none; }
 }
 .libraryFilters { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: white; }
 .libraryFilters label { flex: 1 1 170px; }

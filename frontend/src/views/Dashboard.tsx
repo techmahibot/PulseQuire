@@ -1,6 +1,7 @@
 import {
-  ArrowDownUp, CalendarDays, ChartLine, Check, ChevronRight, FileText, FlaskConical, Upload,
+  ArrowDownUp, CalendarDays, ChartLine, Check, ChevronRight, FileText, Pill, Users, Upload,
 } from "lucide-react";
+import { ReportSnapshot } from "./ReportSnapshot";
 import type { Account, Save } from "./client";
 import type { Screen } from "./Workspace";
 
@@ -18,38 +19,59 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
   const medicineList = [...user.medicines].sort((a, b) =>
     Number(a.days.includes(user.today)) - Number(b.days.includes(user.today)) || a.time.localeCompare(b.time),
   );
-  const metrics = [
-    { label: "Saved reports", value: String(user.reports.length), destination: "Reports" },
-    { label: "Medicines logged today", value: taken + " / " + user.medicines.length, destination: "Medicines" },
-    { label: "Family profiles", value: String(user.family.length), destination: "Profile" },
+  const tools = [
+    { label: "Compare reports", icon: ArrowDownUp, screen: "Compare" },
+    { label: "View trends", icon: ChartLine, screen: "Trends" },
+    { label: "Family profiles", icon: Users, screen: "Profile" },
   ] as const;
 
   return <div className="dashboard">
-    <section className="reportBanner" aria-labelledby="banner-title">
+    <div className="dashWelcome">
       <div>
         <p className="dashboardDate"><CalendarDays aria-hidden="true" size={16} />{todayDisplay}</p>
-        <h1 id="banner-title">Review a lab report</h1>
-        <p>Upload a PDF to review its readings and the lab’s printed ranges.</p>
-        <div className="bannerActions">
-          <button className="primary" onClick={() => go("Upload")}><Upload size={18} />Upload report</button>
-          <button className="bannerSecondary" onClick={openSamples}><FlaskConical size={18} />Try a sample</button>
-        </div>
+        <h1>Welcome, {user.name.trim().split(/\s+/)[0]}</h1>
       </div>
-    </section>
-
-    <div className="dashboardMetrics" aria-label="Workspace summary">
-      {metrics.map(({ label, value, destination }) => (
-        <button key={label} className="metricCard" onClick={() => go(destination)}>
-          <span><strong>{value}</strong><small>{label}</small></span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      ))}
+      <button className="primary" onClick={() => go("Upload")}><Upload size={18} />Upload report</button>
     </div>
-
     <div className="dashboardColumns">
+      <ReportSnapshot user={user} openReport={openReport} openSamples={openSamples}/>
+      <section className="dashCard" aria-labelledby="dashboard-medicines">
+        <div className="dashCardHead"><h2 id="dashboard-medicines">Today’s medicines</h2>
+          <button className="dashLink" onClick={() => go("Medicines")}>Manage</button>
+        </div>
+        {medicineList.length ? <>
+          <div className="medProgress">
+            <span>{taken} of {medicineList.length} logged</span>
+            <progress aria-label="Medicines logged today" value={taken} max={medicineList.length} />
+          </div>
+          <ul className="dashboardList">
+            {medicineList.slice(0, 4).map(medicine => {
+              const checked = medicine.days.includes(user.today);
+              return <li className="quickMedicine" key={medicine.id}>
+                <div><strong>{medicine.name}</strong><small>{clock.format(new Date(user.today + "T" + medicine.time + ":00Z"))} IST{medicine.streak > 0 && " · " + medicine.streak + " day streak"}</small></div>
+                <button className={checked ? "checkIn isTaken" : "checkIn"} aria-pressed={checked}
+                  aria-label={checked ? "Undo check-in for " + medicine.name : "Mark " + medicine.name + " as taken"}
+                  onClick={() => { void save("medicines/" + medicine.id, { day: user.today, taken: !checked }, "PUT"); }}>
+                  <Check size={17} aria-hidden="true" />{checked ? "Logged" : "Log taken"}
+                </button>
+              </li>;
+            })}
+          </ul>
+        </> : <div className="dashEmpty">
+          <Pill size={32} aria-hidden="true"/>
+          <p>Add a medicine to log it here each day and track your streak.</p>
+          <button className="dashLink" onClick={() => go("Medicines")}>Add a medicine</button>
+        </div>}
+      </section>
+    </div>
+    <div className="dashTools">
+      {tools.map(({label,icon: Icon,screen}) => <button key={screen} onClick={() => go(screen)}>
+        <Icon size={20}/>{label}<ChevronRight size={16}/>
+      </button>)}
+    </div>
       <section className="dashCard" aria-labelledby="recent-report-title">
         <div className="dashCardHead"><h2 id="recent-report-title">Recent reports</h2>
-          <button className="dashLink" onClick={() => go("Reports")}>All reports</button>
+          <button className="dashLink" onClick={() => go("Reports")}>All reports ({user.reports.length})</button>
         </div>
         {user.reports.length ? <ul className="dashboardList">
           {user.reports.slice(0, 4).map(report => {
@@ -69,37 +91,5 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
         </div>}
       </section>
 
-      <section className="dashCard" aria-labelledby="dashboard-medicines">
-        <div className="dashCardHead"><h2 id="dashboard-medicines">Today’s medicines</h2>
-          <button className="dashLink" onClick={() => go("Medicines")}>Manage medicines</button>
-        </div>
-        {medicineList.length ? <>
-          <div className="medProgress">
-            <span>{taken} of {medicineList.length} logged</span>
-            <progress aria-label="Medicines logged today" value={taken} max={medicineList.length} />
-          </div>
-          <ul className="dashboardList">
-            {medicineList.slice(0, 4).map(medicine => {
-              const checked = medicine.days.includes(user.today);
-              return <li className="quickMedicine" key={medicine.id}>
-                <div><strong>{medicine.name}</strong><small>{clock.format(new Date(user.today + "T" + medicine.time + ":00Z"))} IST</small></div>
-                <button className={checked ? "checkIn isTaken" : "checkIn"} aria-pressed={checked}
-                  aria-label={checked ? "Undo check-in for " + medicine.name : "Mark " + medicine.name + " as taken"}
-                  onClick={() => { void save("medicines/" + medicine.id, { day: user.today, taken: !checked }, "PUT"); }}>
-                  <Check size={17} aria-hidden="true" />{checked ? "Logged" : "Log taken"}
-                </button>
-              </li>;
-            })}
-          </ul>
-        </> : <div className="dashEmpty">
-          <p>No medicines on your list.</p>
-          <button className="dashLink" onClick={() => go("Medicines")}>Add a medicine</button>
-        </div>}
-      </section>
-    </div>
-    <div className="dashTools">
-      <button className="dashLink" onClick={() => go("Compare")}><ArrowDownUp size={17} />Compare two reports</button>
-      <button className="dashLink" onClick={() => go("Trends")}><ChartLine size={17} />View report trends</button>
-    </div>
   </div>;
 }
