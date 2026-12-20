@@ -218,6 +218,20 @@ npx --yes vercel deploy --prod
 
 From the repository root, run `sh scripts/check-deployment.sh https://pulsequire.vercel.app` to check the public deployment. Set `REQUIRE_EMAIL=1` before the command to also check that the server detects its mail settings. This check cannot confirm Gmail delivery.
 
+### Live delivery checks
+
+With Google Chrome installed, run this optional check from the repository root. It creates a temporary production account, enables push in an isolated Chrome profile and schedules a fictional reminder in India time. It closes the site tab, waits until 40 seconds after the scheduled minute, then checks the notification title and body. Allow about three minutes and let it finish so it can delete the test account.
+
+```sh
+check_dir=$(mktemp -d)
+npm install --prefix "$check_dir" playwright-core@1.66.1
+NODE_PATH="$check_dir/node_modules" node scripts/check-reminder.cjs
+```
+
+This checks Chrome’s notification record while the browser is running. Check lock-screen display and notification permissions separately on target phones.
+
+For email, keep Profile open while you confirm the link in another tab. Return to Profile and check that **Email verified** appears without reloading. Reopen the used verification link while signed in to check the account status message. After a password reset, check that the old password fails, the new password works and the reset link cannot be reused.
+
 For a release test, use two disposable accounts with inboxes you control and fictional reports. Confirm both emails, reset one password and check that the previous session is rejected. Share one family profile, verify that the viewer sees only its reports, then revoke access and check again. Delete both test accounts.
 
 Google issues [seven-day refresh tokens](https://developers.google.com/identity/protocols/oauth2#expiration) for external apps in Testing that request Gmail sending. Reauthorize the sender using `scripts/connect-gmail.py --replace` with the existing Desktop client and linked deployment directory, then redeploy. For long-term sending, review Google's production requirements and authorize the sender again after publishing.
