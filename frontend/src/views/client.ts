@@ -3,7 +3,7 @@ export type RangeStatus = "above" | "below" | "within" | "unknown";
 export type Row = { status?: RangeStatus; name: string; value: string; unit: string; reference: string; page: number };
 export type FamilyMember = { id: number; name: string };
 export type Report = { id: number; family_id?: number | null; title: string; date: string; rows: Row[]; pages: Page[] };
-export type Medicine = { id: number; name: string; time: string; note: string; days: string[]; streak: number };
+export type Medicine = { id: number; name: string; time: string; note: string; days: string[]; started: string; streak: number; best_streak: number };
 export type Account = {
   name: string; id: number; email: string; email_verified: boolean; birthday: string | null; today: string;
   reports: Report[]; medicines: Medicine[]; family: FamilyMember[];
