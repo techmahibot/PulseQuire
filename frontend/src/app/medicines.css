@@ -1,0 +1,61 @@
+.medPage, .medSchedule { display:grid; gap:18px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.medLayout { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(330px,1fr); gap:20px; align-items:start; }
+.medBox, .medToday, .reminderSettings, .medicineNotice {
+  background:white; border-radius:20px; padding:clamp(16px,2vw,24px); border:1px solid var(--line);
+}
+.medHeading, .medToday, .medControls, .medTime, .medActions, .medStreaks, .medStreaks span,
+.reminderSettings, .medicineNotice, .monthNav, .medLegend, .medDay div, .medDay small {
+  display:flex; align-items:center; gap:8px;
+}
+.medHeading, .medToday, .medDay div { justify-content:space-between; }
+.medHeading, .medActions, .medStreaks, .medicineNotice, .medLegend { flex-wrap:wrap; }
+.medPage p, .medLegend { font-size:14px; color:var(--muted); }
+.reminderSettings, .medicineNotice { gap:14px; background:#e3f4ec; color:#0e5845; border-color:#c5e6d9; }
+.reminderSettings button, .medicineNotice button:first-of-type { margin-left:auto; color:inherit; }
+.reminderSettings button span { width:44px; height:26px; background:#627672; border-radius:20px; padding:4px; }
+.reminderSettings button span::after { display:block; content:""; width:18px; height:18px; border-radius:50%; background:white; }
+.reminderSettings [aria-checked=true] span { background:#087563; }
+.reminderSettings [aria-checked=true] span::after { margin-left:auto; }
+.reminderSettings [role=status], .dailyMed [role=status] { margin-top:10px; color:var(--brand-deep); }
+.medicineNotice { margin-bottom:16px; padding:8px 16px; }
+.medToday { background:linear-gradient(112deg,#103f35,#1b6555); color:white; border:0; }
+.medToday h2 { font-size:27px; }
+.medToday > div:first-child span { color:#cbe9db; font-size:14px; }
+.medRing, .medRing span { display:grid; place-items:center; width:68px; height:68px; border-radius:50%; }
+.medRing span { width:55px; height:55px; background:#18594c; }
+.medTime { color:var(--teal); font-size:14px; font-weight:650; }
+.medControls button, .monthNav button { min-width:40px; justify-content:center; border-radius:10px; }
+.medControls button:hover, .monthNav button:hover { background:var(--page); }
+.medStreaks { margin:14px 0 18px; }
+.medStreaks span { padding:5px 10px; border-radius:9px; font-weight:600; font-size:13px; background:#fff0df; color:#8a420e; }
+.medStreaks span + span { background:#efedff; color:#56418b; }
+.medActions { border-top:1px solid var(--line); padding-top:16px; gap:8px 18px; }
+.medUndo { color:var(--teal); background:#e5f5ed; border-radius:10px; padding:0 12px; }
+.monthNav { margin:14px 0 6px; justify-content:space-between; gap:3px; }
+.monthNav button:last-child { color:var(--teal); }
+.medGrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.medGrid small { text-align:center; padding:7px 0; color:var(--muted); }
+.medGrid button { justify-content:center; flex-direction:column; gap:3px; border-radius:10px; min-height:44px; color:var(--ink); }
+.medGrid button:disabled { opacity:.45; }
+.medGrid button:enabled:hover { background:var(--page); }
+.medGrid [aria-current=date] { box-shadow:inset 0 0 0 1px var(--teal); }
+.medGrid button[aria-pressed=true]:enabled { background:var(--brand-deep); color:white; }
+.medGrid button[data-log]:not([data-log=""])::after, .medLegend span::before {
+  content:""; display:inline-block; background:var(--dot); width:7px; height:7px; border-radius:50%;
+}
+[data-log=full] { --dot:#12ad78; }
+[data-log=some] { --dot:#e69532; }
+[data-log=none] { --dot:#abbdb8; }
+.medLegend { font-size:12px; margin:16px 0; gap:12px; }
+.medLegend span::before { margin-right:5px; }
+.medDay { border-top:1px solid var(--line); padding-top:14px; }
+.medDay div { margin-top:10px; font-size:14px; }
+.medDay small { flex:none; color:var(--muted); }
+@media(max-width:1000px) and (min-width:851px), (max-width:735px) {
+  .medLayout { grid-template-columns:minmax(0,1fr); }
+  .reminderSettings { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  .reminderSettings > svg { display:none; }
+  .medPage .primary { padding:10px 12px; }
+  .medPage .medHeading h1 { font-size:26px; }
+  .monthNav strong { font-size:14px; }
+}

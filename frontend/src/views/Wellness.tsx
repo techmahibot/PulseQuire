@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Check, Flame, Plus, Trash2 } from "lucide-react";
 import { EmailVerification } from "./EmailAccount";
 import { FamilySharing } from "./FamilySharing";
 import { Family } from "./Family";
@@ -106,55 +105,5 @@ export function Profile({user,save,emailAvailable}:Props & {emailAvailable:boole
     <EmailVerification verified={user.email_verified} available={emailAvailable} />
     <RecoveryCode />
     <AccountData save={save} />
-  </div>;
-}
-
-export function Medicines({user,save}:Props) {
-  const [adding,setAdding] = useState(!user.medicines.length);
-  const week = Array.from({length:7},(_,i)=>{
-    const day = new Date(user.today+"T00:00:00Z");
-    day.setUTCDate(day.getUTCDate()-6+i);
-    return day.toISOString().slice(0,10);
-  });
-  return <div className="left stack">
-    <div className="row"><h1>Medicines</h1>
-      {!adding && <button className="primary" onClick={()=>setAdding(true)}><Plus/>Add medicine</button>}
-    </div>
-    <p>Log one daily check-in per medicine. A streak counts consecutive days logged through today or yesterday. Times use IST.</p>
-    {adding && <form className="stack panel" onSubmit={async event=>{
-      event.preventDefault();
-      const form = event.currentTarget;
-      const saved = await save("medicines",Object.fromEntries(new FormData(form)));
-      if (!saved) return;
-      form.reset();
-      setAdding(false);
-    }}>
-      <div className="pair">
-        <label>Medicine name<input name="name" required maxLength={80} placeholder="As prescribed" /></label>
-        <label>Daily time (IST)<input type="time" required name="time"/></label>
-      </div>
-      <label>Note (optional)<input name="note" maxLength={100} placeholder="Instructions from your prescription"/></label>
-      <div className="actions"><button className="primary">Save medicine</button><button type="button" onClick={()=>setAdding(false)}>Cancel</button></div>
-    </form>}
-    {user.medicines.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(med=>{
-      const taken = med.days.includes(user.today);
-      return <section className="panel stack" key={med.id}>
-        <div className="row"><h2>{med.name} · {med.time}</h2>
-          <strong className="flame"><Flame size={18}/>{med.streak} day streak</strong>
-        </div>
-        {med.note && <p>{med.note}</p>}
-        <div className="week">{week.map(day=><span key={day} className={med.days.includes(day)?"logged":""}>
-          {day.slice(8)}/{day.slice(5,7)}{med.days.includes(day) ? <Check aria-label="Logged" size={18}/> : "–"}
-        </span>)}</div>
-        <div className="row">
-          <button className={taken ? "undo" : "primary"} onClick={()=>save("medicines/"+med.id,{day:user.today,taken:!taken},"PUT")}>
-            <Check/>{taken ? "Logged today · Undo" : "Mark as taken"}
-          </button>
-          <button aria-label={"Remove "+med.name} onClick={()=>{
-            if(confirm("Delete this medicine and its log history?")) save("records/"+med.id,{},"DELETE");
-          }}><Trash2 size={18}/></button>
-        </div>
-      </section>;
-    })}
   </div>;
 }

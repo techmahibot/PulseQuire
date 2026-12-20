@@ -11,7 +11,9 @@ import { Trends } from "../views/Trends";
 import { ReportLibrary } from "../views/ReportLibrary";
 import { Compare } from "../views/Compare";
 import { Food } from "../views/Food";
-import { Medicines, Profile } from "../views/Wellness";
+import { Medicines } from "../views/Medicines";
+import { ReminderBanner } from "../views/Reminders";
+import { Profile } from "../views/Wellness";
 
 import { Dashboard } from "../views/Dashboard";
 import { Workspace, type Screen } from "../views/Workspace";
@@ -191,6 +193,8 @@ export default function Home() {
         navigate("Reports");
         setFocusedReport(result.id);
         setFeedback("Report saved to your library.");
+      } else if (path === "medicines" || (method === "PATCH" && path.startsWith("medicines/"))) {
+        setFeedback("Medicine schedule saved.");
       } else if (path.startsWith("medicines/")) {
         setFeedback("taken" in data && data.taken ? "Medicine check-in saved." : "Medicine check-in undone.");
       }
@@ -216,6 +220,7 @@ export default function Home() {
     setFocusSamples(true);
   }
   return <Workspace user={user} screen={screen} navigate={navigate} openReport={openReport} signOut={() => { void save("logout", {}); }} busy={busy}>
+        <ReminderBanner key={user.id} user={user} open={() => navigate("Medicines")}/>
         {error && <p role="alert">{error}</p>}
         {feedback && <div className="appFeedback" role="status"><span>{feedback}</span><button aria-label="Dismiss message" onClick={() => setFeedback("")}>Dismiss</button></div>}
         <fieldset disabled={busy}>
