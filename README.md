@@ -1,20 +1,20 @@
-# MediBridge
+# PulseQuire
 
 **An end-to-end web app for reviewing lab reports, comparing results over time, and tracking daily medicine check-ins.**
 
-[Explore the interactive demo](https://medibridge-fawn-three.vercel.app/demo) · [Open the app](https://medibridge-fawn-three.vercel.app) · [Follow the walkthrough](#two-minute-demo) · [Explore the architecture](#architecture) · [Run locally](#run-locally)
+[Explore the interactive demo](https://pulsequire.vercel.app/demo) · [Open the app](https://pulsequire.vercel.app) · [Follow the walkthrough](#two-minute-demo) · [Explore the architecture](#architecture) · [Run locally](#run-locally)
 
-I built MediBridge as a solo full-stack project around a common problem. Lab results arrive as PDFs, and comparing two reports means finding the same measurement, checking the units, and reading each lab's printed range. MediBridge brings those steps into one review screen and keeps the original page number next to every measurement.
+I built PulseQuire as a solo full-stack project around a common problem. Lab results arrive as PDFs, and comparing two reports means finding the same measurement, checking the units, and reading each lab's printed range. PulseQuire brings those steps into one review screen and keeps the original page number next to every measurement.
 
-![MediBridge dashboard showing fictional saved reports, medicine check-ins, and search](docs/screenshots/dashboard.png)
+![Earlier dashboard showing fictional saved reports, medicine check-ins, and search](docs/screenshots/dashboard.png)
 
 ## Two-minute demo
 
 > **Interview walkthrough**
 >
-> I built MediBridge so I could see what changed between two lab reports and trace each number back to the original page. I’ll show how a scanned page becomes a reviewed reading, why the comparison skips incompatible units, and how a reminder reaches a device after the app closes.
+> I built PulseQuire so I could see what changed between two lab reports and trace each number back to the original page. I’ll show how a scanned page becomes a reviewed reading, why the comparison skips incompatible units, and how a reminder reaches a device after the app closes.
 
-**Start without an account.** Open the [sample report](https://medibridge-fawn-three.vercel.app/demo), select **Outside range**, and compare the two flagged readings with the original PDF. Switch to **Lipid panel** and select **Check details**. HDL has no printed range, so the app leaves its status unresolved. Use the report guide to explain a reading in English or Hindi.
+**Start without an account.** Open the [sample report](https://pulsequire.vercel.app/demo), select **Outside range**, and compare the two flagged readings with the original PDF. Switch to **Lipid panel** and select **Check details**. HDL has no printed range, so the app leaves its status unresolved. Use the report guide to explain a reading in English or Hindi.
 
 The public preview uses pre-extracted data from two fictional PDFs. The signed-in upload flow runs the extraction pipeline on demand. Use fictional details and the samples built into the app. On an empty dashboard, **Try a sample report** opens the sample picker. Use **Search workspace** or **⌘/Ctrl+K** to jump to a report or tool.
 
@@ -37,7 +37,7 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 ### Medicine reminders
 
 - Choose **Medicines → Add medicine** and set a daily time in India Standard Time. Edit the schedule with the pencil button to keep its history.
-- Choose **Install MediBridge** on the sign-in page or in Profile. On iOS or iPadOS 16.4 and later, use Safari’s Share menu to add the app to your Home Screen and launch it there. See [WebKit’s Home Screen Web Push documentation](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
+- Choose **Install PulseQuire** on the sign-in page or in Profile. On iOS or iPadOS 16.4 and later, use Safari’s Share menu to add the app to your Home Screen and launch it there. See [WebKit’s Home Screen Web Push documentation](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 - Turn on **Medicines → Background reminders** and allow notifications on each supported device. This also applies if you previously enabled the open-tab reminders. Alerts continue after sign-out. Disable them before sharing a device.
 - The service worker only caches a generic offline page. A network connection is required for account access, check-ins and delivery. Device settings and network delays can suppress alerts.
 - For an independent calendar reminder, choose **Add to calendar**, import the downloaded file once and check the calendar app’s notification settings. Each event repeats daily. Update or delete imported events separately when the schedule changes. Notifications and event titles omit medicine names.
@@ -198,6 +198,8 @@ The online wellness assistant uses Google Gemini when `GEMINI_API_KEY` is config
 <details>
 <summary>Vercel deployment and storage</summary>
 
+PulseQuire was previously called MediBridge. The existing Vercel project is still named `medibridge`. Its earlier domain remains active for existing sessions and older email links. Sessions and Web Push subscriptions are specific to each domain. Sign in again on the new address. If you enabled reminders on the old address, turn them off there before enabling them on the new address.
+
 The hosted demo uses a dedicated Neon PostgreSQL database and the Vercel production secret `MEDIBRIDGE_RECORD_KEY`. Keep the same key across deployments. The hosted PDF size limit is 4 MB. Local SQLite data and its key live in Git-ignored `backend/private`.
 
 Web Push needs a stable P-256 keypair in `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY` (base64url raw private key and uncompressed public point), a random `CRON_SECRET`, and `MEDIBRIDGE_WEB_ORIGIN` pointing to the production HTTPS origin. Keep private values server-side. Replacing the keypair requires devices to resubscribe.
@@ -214,7 +216,7 @@ npx --yes vercel link --project medibridge
 npx --yes vercel deploy --prod
 ```
 
-From the repository root, run `sh scripts/check-deployment.sh https://medibridge-fawn-three.vercel.app` to check the public deployment. Set `REQUIRE_EMAIL=1` before the command to also check that the server detects its mail settings. This check cannot confirm Gmail delivery.
+From the repository root, run `sh scripts/check-deployment.sh https://pulsequire.vercel.app` to check the public deployment. Set `REQUIRE_EMAIL=1` before the command to also check that the server detects its mail settings. This check cannot confirm Gmail delivery.
 
 For a release test, use two disposable accounts with inboxes you control and fictional reports. Confirm both emails, reset one password and check that the previous session is rejected. Share one family profile, verify that the viewer sees only its reports, then revoke access and check again. Delete both test accounts.
 

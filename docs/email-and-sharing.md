@@ -4,7 +4,7 @@
 
 1. Enable the Gmail API in a Google Cloud project. Set up **Google Auth Platform** and create a **Desktop app** OAuth client. If the app is in **Testing**, add the sender’s Gmail address as a test user.
 2. Download the Desktop client JSON to a private folder outside this repository. Keep the file on your machine.
-3. From the MediBridge repository, run the connection script with the downloaded file, the Gmail address that should send MediBridge emails, and the staging directory linked to the `medibridge` Vercel project.
+3. From the PulseQuire repository, run the connection script with the downloaded file, the Gmail address that should send PulseQuire emails, and the staging directory linked to the `medibridge` Vercel project.
 
 ```sh
 python3 scripts/connect-gmail.py \
@@ -21,7 +21,7 @@ The script opens Google’s consent page, checks that the signed-in Google accou
 | `GMAIL_OAUTH_CLIENT_SECRET` | Desktop OAuth client secret |
 | `GMAIL_OAUTH_REFRESH_TOKEN` | Authorizes the backend to obtain new access tokens |
 | `MEDIBRIDGE_EMAIL_FROM` | The authorized Gmail address |
-| `MEDIBRIDGE_WEB_ORIGIN` | The exact public origin used in email links, currently `https://medibridge-fawn-three.vercel.app` |
+| `MEDIBRIDGE_WEB_ORIGIN` | The exact public origin used in email links, currently `https://pulsequire.vercel.app` |
 
 Redeploy after saving the production variables. The public options endpoint at `/api/v1/auth/options` reports whether email is configured. Test actual delivery separately. **Profile → Email verification → Send verification link** sends a link to the account. **Forgot password?** can email a reset link to a verified address. Requests for unknown or unverified addresses display the same confirmation.
 
@@ -31,7 +31,7 @@ External Google OAuth apps in **Testing** receive Gmail refresh tokens that expi
 
 ## Share a family profile
 
-Both people first verify their own MediBridge email addresses. The owner selects a family profile under **Profile → Family sharing**, enters the other person's verified email, and confirms permission to share current and future reviewed report readings for that profile.
+Both people first verify their own PulseQuire email addresses. The owner selects a family profile under **Profile → Family sharing**, enters the other person's verified email, and confirms permission to share current and future reviewed report readings for that profile.
 
 The recipient opens **Profile → Family sharing → Shared with you**. The view includes reviewed readings, printed reference ranges and source page numbers. Personal reports, other profiles, original PDF text, and medicine logs stay outside the share. The recipient has view-only access. The owner can revoke it and the recipient can leave the share. Account or profile deletion removes the corresponding grants.
 
