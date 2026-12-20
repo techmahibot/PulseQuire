@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { request } from "./client";
 
 type Link = { kind: "verify-email" | "reset-email"; token: string };
@@ -34,6 +34,7 @@ export function EmailLinkAction({ link, close, onReset }: {
   const verify = link.kind === "verify-email";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const submitting = useRef(false);
   const [done, setDone] = useState(false);
   return <main className="panel stack left emailAction">
     <h1>{verify ? "Verify your email" : "Choose a new password"}</h1>
@@ -42,6 +43,12 @@ export function EmailLinkAction({ link, close, onReset }: {
       <button className="primary" onClick={() => window.location.reload()}>Continue to PulseQuire</button>
     </> : <form className="stack" onSubmit={async event => {
       event.preventDefault();
+      if (submitting.current) return;
+      if (!/^[A-Za-z0-9_-]{43}$/.test(link.token)) {
+        setError("This link is incomplete. Open the full link in your latest email or request a new one.");
+        return;
+      }
+      submitting.current = true;
       const data = new FormData(event.currentTarget);
       setBusy(true);
       setError("");
@@ -54,6 +61,7 @@ export function EmailLinkAction({ link, close, onReset }: {
         }
         setDone(true);
       } catch (cause) {
+        submitting.current = false;
         setError((cause as Error).message);
       } finally {
         setBusy(false);
