@@ -1,5 +1,7 @@
 # PulseQuire
 
+[![CI](https://github.com/techmahibot/PulseQuire/actions/workflows/ci.yml/badge.svg)](https://github.com/techmahibot/PulseQuire/actions/workflows/ci.yml)
+
 **An end-to-end web app for reviewing lab reports, comparing results over time, and tracking daily medicine check-ins.**
 
 [Explore the interactive demo](https://pulsequire.vercel.app/demo) · [Open the app](https://pulsequire.vercel.app) · [Follow the walkthrough](#two-minute-demo) · [Explore the architecture](#architecture) · [Run locally](#run-locally)
@@ -152,6 +154,7 @@ sequenceDiagram
 | **Review before saving** | OCR can misread a decimal or unit. Users see the extracted text, can open the original PDF, and confirm editable readings before those values enter their history. |
 | **Deterministic range checks** | The API uses decimal arithmetic and the range printed on that report. A missing, ambiguous, or incompatible range yields **Unable to assess**. Comparisons pair measurements by test name and unit. |
 | **Server-side account boundaries** | Account-scoped queries keep reports and medicine logs separate. Passwords use Argon2id, sessions use HTTP-only cookies, and profile, report, and medicine details are encrypted before storage. |
+| **Login cooldown** | Ten failed sign-ins within five minutes pause attempts on that account for the rest of the window. Successful sign-in or password recovery clears the counter. |
 | **Idempotent daily check-ins** | A database constraint allows one check-in per medicine and date. Repeated taps cannot inflate the streak. Check-ins use India time. |
 | **Same-origin deployment** | Next.js and FastAPI share one Vercel URL. After a Git-triggered build returned a 404, I added a deployment guard and a smoke script that checks the homepage, API, sample PDF, and signed-out dashboard response. |
 
@@ -159,10 +162,10 @@ sequenceDiagram
 
 ## Verification and scope
 
-The latest backend run passed **59 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
+GitHub Actions runs backend tests, lint, notification routing tests, a production build and TypeScript checks on pull requests and pushes to main. The latest local backend run passed **62 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
 
 - **Extraction benchmark.** Eight fictional cases score values, units, ranges and source pages separately. [See the benchmark and known failure cases](docs/report-benchmark.md).
-- **PDF support** covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Sideways scans can be rotated at upload. Other layouts can be reviewed and entered manually.
+- **PDF support** limits each file to 50 pages and each page to 50,000 characters. Extraction covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Sideways scans can be rotated at upload. Other layouts can be reviewed and entered manually.
 - **Data scope** is fictional demo data. Uploads require acknowledgement. The app stores source text and reviewed readings. The original PDF is available during review. Clinical interpretation belongs with a qualified professional.
 - **Remaining scope** includes arbitrary lab layouts, evaluation against authorized real-world scans, and production privacy and security review. Email verification and recovery require a configured sender. Both accounts must verify their addresses before sharing. [Email and sharing setup](docs/email-and-sharing.md). The Hindi option covers the report guide.
 
