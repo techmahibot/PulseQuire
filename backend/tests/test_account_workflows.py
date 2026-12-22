@@ -473,3 +473,53 @@ def test_visit_pdf_is_private_and_escapes_notes(accounts, visit_report):
         assert all(s in text for s in ["Visit QA", "Above range", "9876", "Check <Glucose> & repeat?", "Source p. 1"])
         assert "Private source" not in text and "owner@example" not in text
         assert text.count("Note") == 299
+
+
+def test_multiple_doses_inventory_and_undo(accounts):
+    owner, other = accounts
+    data = dict(name="Sample", time="08:00", times=["08:00", "19:00"], note="",
+                inventory=dict(stock=3, units=2, threshold=1, refill_time="10:00"))
+    base = "/api/v1/medicines"
+    assert owner.post(base, json=dict(data, times=["08:00"]*2)).status_code == 422
+    med = owner.post(base, json=data).json()["id"]
+    path = f"{base}/{med}"
+    def current():
+        return owner.get("/api/v1/home").json()["medicines"][0]
+    day = owner.get("/api/v1/home").json()["today"]
+    body = dict(day=day, taken=True)
+    assert owner.put(path, json=body).status_code == 409
+    for _ in range(2):
+        owner.put(path, json=dict(body, time="08:00")).raise_for_status()
+    saved = current()
+    assert saved["inventory"]["stock"] == 1 and saved["logged"] == ["08:00"] and not saved["days"]
+    assert owner.patch(path, json=dict(data, expected_stock=3)).status_code == 409
+    owner.put(path, json=dict(body, time="19:00")).raise_for_status()
+    assert current()["streak"] == 1 and current()["inventory"]["stock"] == 0
+    refill = dict(amount=8, expected_stock=0)
+    assert other.post(path+"/refill", json=refill).status_code == 404
+    owner.post(path+"/refill", json=refill).raise_for_status()
+    assert owner.post(path+"/refill", json=refill).status_code == 409
+    for _ in range(2):
+        owner.put(path, json=dict(day=day, taken=False, time="19:00")).raise_for_status()
+    assert current()["inventory"]["stock"] == 9 and current()["streak"] == 0
+
+
+@pytest.mark.parametrize("logged,stock,expected", [(False, 2, ["both"]), (True, 3, ["refill"]), (True, 10, [])])
+def test_daily_refill_and_dose_push(accounts, device, monkeypatch, logged, stock, expected):
+    from app.services import push
+    owner, _ = accounts
+    owner.put("/api/v1/push/device", json=device).raise_for_status()
+    now = push.datetime.now(push.IST)
+    minute = now.strftime("%H:%M")
+    times = sorted({minute, "08:15" if minute != "08:15" else "09:00"})
+    data = dict(name="Sample", time=times[0], times=times, note="",
+                inventory=dict(stock=stock, units=1, threshold=2, refill_time=minute))
+    mid = owner.post("/api/v1/medicines", json=data).json()["id"]
+    assert push.times() == times
+    if logged:
+        owner.put(f"/api/v1/medicines/{mid}", json=dict(day=str(now.date()), taken=True, time=minute)).raise_for_status()
+    sent = []
+    monkeypatch.setattr(push, "deliver", lambda sub, message="check-in": sent.append(message) or 201)
+    for _ in range(2):
+        assert push.dispatch(int(now.timestamp()))["active"]
+    assert sent == expected
