@@ -239,7 +239,7 @@ npm install --prefix "$check_dir" playwright-core@1.66.1
 NODE_PATH="$check_dir/node_modules" node scripts/check-reminder.cjs
 ```
 
-This checks Chrome’s notification record while the browser is running. Verify the lock screen separately on each phone.
+Append `--refill` to the Node command to log one of two doses and cross the stock threshold. The check expects the private refill notification instead of the already logged dose reminder. This checks Chrome’s notification record while the browser is running. Verify the lock screen separately on each phone.
 
 #### Check a phone without changing a medicine schedule
 

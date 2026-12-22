@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 
 async function check() {
+  const refill = process.argv.includes("--refill");
   const base = "https://pulsequire.vercel.app";
   const context = await chromium.launchPersistentContext("", {
     channel: "chrome", headless: true, ignoreDefaultArgs: ["--disable-background-networking"],
@@ -36,7 +37,21 @@ async function check() {
     const time = new Date(due).toLocaleTimeString("en-GB", {
       timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
-    const medicine = await post("medicines", { name: "Test", time, note: "" });
+    const times = refill ? [time, time === "13:00" ? "14:00" : "13:00"].sort() : [time];
+    const medicine = await post("medicines", {
+      name: "Test", time: times[0], times, note: "",
+      inventory: refill ? { units: 1, stock: 3, threshold: 2, refill_time: time } : null,
+    });
+    if (refill) {
+      // Logging the dose crosses the threshold. Only the refill should still fire.
+      const day = (await (await api.get(base + "/api/v1/home")).json()).today;
+      assert.equal(day, new Date(due).toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }),
+        "Run the refill check again after midnight IST.");
+      const logged = await api.put(base + "/api/v1/medicines/" + medicine.id, {
+        data: { day, time, taken: true },
+      });
+      assert(logged.ok());
+    }
     assert.equal(medicine.scheduled, true);
     await page.close();
     console.log("Site closed. Waiting for", time, "IST");
@@ -48,7 +63,7 @@ async function check() {
       return (await worker.getNotifications()).map(n => [n.title, n.body]);
     });
     assert.deepEqual(alerts.sort(), [
-      ["PulseQuire check-in", "Open PulseQuire to review your schedule."],
+      ["PulseQuire check-in", refill ? "Open PulseQuire to review your supplies." : "Open PulseQuire to review your schedule."],
       ["PulseQuire test", "Test notification received. Tap to open PulseQuire."],
     ]);
     console.log("Received both a private reminder and a separate test alert.");
