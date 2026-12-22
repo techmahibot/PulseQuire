@@ -55,6 +55,9 @@ def database():
 schema = """
         CREATE TABLE IF NOT EXISTS users(
           id INTEGER PRIMARY KEY, email TEXT UNIQUE, password TEXT, profile BLOB);
+        CREATE TABLE IF NOT EXISTS login_failures(
+          owner INTEGER PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+          attempts INTEGER NOT NULL, until_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS sessions(
           token TEXT PRIMARY KEY, owner INTEGER REFERENCES users ON DELETE CASCADE, expires INTEGER);
         CREATE TABLE IF NOT EXISTS recovery_codes(

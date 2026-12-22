@@ -96,6 +96,7 @@ def confirm_recovery(data: EmailPasswordReset, response: Response):
     with database() as db:
         owner = lock_link_owner(db, data.token, email.PASSWORD_RESET)
         consume_or_reject(db, data.token, email.PASSWORD_RESET, int(time.time()))
+        db.execute("DELETE FROM login_failures WHERE owner=?", (owner,))
         db.execute("UPDATE users SET password=? WHERE id=?", (hasher.hash(data.password), owner))
         db.execute("DELETE FROM sessions WHERE owner=?", (owner,))
         db.execute("DELETE FROM recovery_codes WHERE owner=?", (owner,))

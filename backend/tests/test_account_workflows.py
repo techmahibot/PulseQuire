@@ -410,3 +410,22 @@ def test_lock_screen_check(accounts, device, monkeypatch, unsubscribe):
     assert dispatch() is not unsubscribe
     assert not dispatch()
     assert sends == ([] if unsubscribe else [(device, True)])
+
+
+def test_login_cooldown_is_scoped_and_expires(accounts, monkeypatch):
+    from app.controllers import account
+    from app.store import database
+    monkeypatch.setattr(account, "LOGIN_LIMIT", 2)
+    owner, other = accounts
+    def login(password, email="owner@example.invalid"):
+        return other.post("/api/v1/login", json={"email": email, "password": password})
+    assert login("wrong-password").status_code == 401
+    assert login("test-password").status_code == 200
+    assert login("wrong-password").status_code == 401
+    assert login("wrong-password", "OWNER@example.invalid").status_code == 401
+    blocked = login("test-password")
+    assert blocked.status_code == 429 and 0 < int(blocked.headers["retry-after"]) <= 300
+    assert login("test-password", "other@example.invalid").status_code == 200
+    with database() as db:
+        db.execute("UPDATE login_failures SET until_at=0")
+    assert login("test-password").status_code == 200

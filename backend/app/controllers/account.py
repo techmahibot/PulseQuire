@@ -1,4 +1,5 @@
 import secrets
+import time
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -70,14 +71,32 @@ def password_matches(user, password: str) -> bool:
         return False
 
 
+LOGIN_LIMIT = 10
+LOGIN_WINDOW = 300
+
+
 @router.post("/login")
 def login(data: Credentials, request: Request, response: Response):
     with database() as db:
         user = lock_account(db, "email", digest(data.email.casefold()))
-        if not password_matches(user, data.password):
-            raise HTTPException(401, "Email or password is incorrect.")
-        new_session(db, response, user["id"], request.cookies.get("mb_session", ""))
-    return {"id": user["id"]}
+        if user:
+            owner = user["id"]
+            now = int(time.time())
+            failures = db.execute("SELECT attempts,until_at FROM login_failures WHERE owner=? AND until_at>?",
+                                  (owner, now)).fetchone()
+            if failures and failures["attempts"] >= LOGIN_LIMIT:
+                raise HTTPException(429, "Too many attempts. Wait up to five minutes or reset your password.",
+                                    headers={"Retry-After": str(failures["until_at"] - now)})
+            if password_matches(user, data.password):
+                db.execute("DELETE FROM login_failures WHERE owner=?", (owner,))
+                new_session(db, response, owner, request.cookies.get("mb_session", ""))
+                return {"id": owner}
+            db.execute("""INSERT INTO login_failures(owner,attempts,until_at) VALUES(?,?,?)
+                ON CONFLICT(owner) DO UPDATE SET attempts=excluded.attempts,until_at=excluded.until_at""",
+                (owner, failures["attempts"] + 1 if failures else 1,
+                 failures["until_at"] if failures else now + LOGIN_WINDOW))
+    # Commit the failed attempt before returning the error.
+    raise HTTPException(401, "Email or password is incorrect.")
 
 
 class RecoverySetup(BaseModel):
@@ -123,6 +142,7 @@ def reset_password(data: ResetPassword, response: Response):
         ).fetchone()
         if not consumed:
             raise HTTPException(400, "Email or recovery code is incorrect.")
+        db.execute("DELETE FROM login_failures WHERE owner=?", (owner,))
         db.execute("UPDATE users SET password=? WHERE id=?", (password, owner))
         db.execute("DELETE FROM sessions WHERE owner=?", (owner,))
         db.execute("DELETE FROM email_links WHERE owner=? AND purpose='reset-email'", (owner,))
