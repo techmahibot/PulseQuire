@@ -2,9 +2,9 @@ import { ExplainReport } from "./Explanation";
 import { ReportSummary } from "./ReportSummary";
 import { useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { Plus, Printer, Trash2, X } from "lucide-react";
+import { Download, Plus, Printer, Trash2, X } from "lucide-react";
 import { ReportGuide } from "./ReportGuide";
-import { type Account, type FamilyMember, type Report, type RangeStatus, type Row, type Save } from "./client";
+import { downloadVisit, type Account, type FamilyMember, type Report, type RangeStatus, type Row, type Save } from "./client";
 
 const rangeLabels = {
   above: "↑ Above reported range",
@@ -117,22 +117,7 @@ export function History({user, save, reports = user.reports, focusedReport}:{use
       {report.rows.length > 0 && <ExplainReport id={report.id} />}
       <ReportGuide report={report} />
       <button type="button" onClick={() => printSummary(report)}><Printer size={18} />Print summary</button>
-      <details className="visitNotes">
-        <summary>Prepare for a doctor visit</summary>
-        <form className="stack" onSubmit={event => {
-          event.preventDefault();
-          const fields = new FormData(event.currentTarget);
-          printSummary(report, {
-            concerns: String(fields.get("concerns") ?? "").trim(),
-            questions: String(fields.get("questions") ?? "").trim(),
-          });
-        }}>
-          <p>Include questions and concerns for this visit. These notes stay on this screen until you leave the report view.</p>
-          <label>Concerns<textarea name="concerns" rows={3} maxLength={1500} /></label>
-          <label>Questions for your doctor<textarea name="questions" rows={3} maxLength={1500} /></label>
-          <button className="primary"><Printer size={18} />Print visit summary</button>
-        </form>
-      </details>
+      <VisitExport report={report} print={printSummary} />
       <details className="visitNotes"><summary>View extracted text</summary>
       {report.pages.map(p => <div key={p.page}><h3>Source · Page {p.page}{p.source === "ocr" && " · OCR"}</h3><pre>{p.text || "No readable text on this page."}</pre></div>)}
       </details>
@@ -154,4 +139,36 @@ export function History({user, save, reports = user.reports, focusedReport}:{use
       document.body,
     )}
   </>;
+}
+
+function VisitExport({report, print}: {report:Report; print:(report:Report, notes:VisitNotes)=>void}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return <details className="visitNotes">
+    <summary>Prepare for a doctor visit · Download PDF</summary>
+    <form className="stack" onSubmit={async event => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const notes = {
+        concerns: String(fields.get("concerns") ?? "").trim(),
+        questions: String(fields.get("questions") ?? "").trim(),
+      };
+      setError("");
+      if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "print") {
+        print(report, notes);
+        return;
+      }
+      setBusy(true);
+      try { await downloadVisit(report, notes); }
+      catch (cause) { setError((cause as Error).message); }
+      finally { setBusy(false); }
+    }}>
+      <p>The PDF includes the profile name, report date, reviewed readings and optional notes. Notes go to the server only to create the download and aren’t saved. Keep the file private.</p>
+      <label>Concerns<textarea name="concerns" rows={3} maxLength={1500} /></label>
+      <label>Questions for your doctor<textarea name="questions" rows={3} maxLength={1500} /></label>
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={busy}><Download size={18}/>{busy ? "Preparing PDF…" : "Download doctor PDF"}</button>
+      <button value="print"><Printer size={18} />Print visit summary</button>
+    </form>
+  </details>;
 }

@@ -21,7 +21,7 @@ export class RequestError extends Error {
   }
 }
 
-export async function request<T>(path: string, data?: object, method = data ? "POST" : "GET"): Promise<T> {
+async function send(path: string, data?: object, method = data ? "POST" : "GET") {
   const headers = new Headers();
   if (accountId) headers.set("X-Account", String(accountId));
   if (data && !(data instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -29,9 +29,28 @@ export async function request<T>(path: string, data?: object, method = data ? "P
     method, headers, cache: "no-store", signal: AbortSignal.timeout(45000),
     body: data instanceof FormData ? data : JSON.stringify(data),
   }).catch(() => { throw new Error("Check your connection and try again."); });
+  if (response.ok) return response;
   const result = await response.json().catch(() => ({}));
   if (response.status === 401 && accountId) window.dispatchEvent(new Event("signed-out"));
-  if (!response.ok) throw new RequestError(response.status, typeof result.detail === "string" ? result.detail :
+  throw new RequestError(response.status, typeof result.detail === "string" ? result.detail :
     response.status === 422 ? "Check each field. Use plain numbers for measurements." : "Could not reach the server.");
-  return result;
+}
+
+export async function request<T>(path: string, data?: object, method?: string): Promise<T> {
+  const response = await send(path, data, method);
+  return response.json().catch(() => ({}));
+}
+
+export async function downloadVisit(report: Report, notes: object) {
+  const response = await send("reports/" + report.id + "/visit.pdf", notes);
+  if (!response.headers.get("content-type")?.startsWith("application/pdf")) {
+    throw new Error("PDF unavailable. Try printing this summary.");
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = "pulsequire-visit-" + report.date + ".pdf";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
