@@ -5,6 +5,7 @@ from fastapi import Body, APIRouter, Depends, Form, HTTPException, Response, Upl
 
 from app.store import current_user, database, decode
 from app.services.report_explanation import explain
+from app.services.visit_pdf import visit_pdf
 from app.services.history import extract_rows
 from app.services.ranges import Status, range_status
 
@@ -70,3 +71,27 @@ def explain_report(data: ExplainRequest, report=Depends(owned_report)):
     if not data.consent or not report["rows"]:
         raise HTTPException(400, "Confirm sharing and review at least one measurement first.")
     return explain(report["rows"])
+
+
+class VisitNotes(BaseModel):
+    concerns: str = Field(default="", max_length=1500)
+    questions: str = Field(default="", max_length=1500)
+
+
+@router.post("/{report_id}/visit.pdf")
+def export_visit(notes: VisitNotes, report=Depends(owned_report), owner: int = Depends(current_user)):
+    with database() as db:
+        if member := report.get("family_id"):
+            row = db.execute("SELECT payload FROM records WHERE owner=? AND kind='family' AND id=?",
+                             (owner, member)).fetchone()
+            name = decode(row["payload"])["name"] if row else "Family profile"
+        else:
+            row = db.execute("SELECT profile FROM users WHERE id=?", (owner,)).fetchone()
+            name = decode(row["profile"])["name"]
+    try:
+        content = visit_pdf(report, name, notes.concerns, notes.questions)
+    except ValueError as error:
+        raise HTTPException(422, "Could not lay out this summary. Try printing it instead.") from error
+    return Response(content, media_type="application/pdf", headers={
+        "Content-Disposition": f'attachment; filename="pulsequire-visit-{report["date"]}.pdf"',
+    })

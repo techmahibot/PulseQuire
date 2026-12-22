@@ -458,3 +458,18 @@ def test_explanation_is_opt_in_and_minimal(accounts, visit_report, monkeypatch):
     assert owner.post(url, json={"consent": True}).json()["provider"] == "local"
     assert "glucose" in sent[0] and "above" in sent[0]
     assert all(key not in sent[0].lower() for key in ["private", "9876", "visit qa", "2025", "2-5"])
+
+
+def test_visit_pdf_is_private_and_escapes_notes(accounts, visit_report):
+    import pymupdf
+    owner, other = accounts
+    url = visit_report + "/visit.pdf"
+    assert other.post(url, json={}).status_code == 404
+    result = owner.post(url, json={"questions": "Check <Glucose> & repeat?", "concerns": "Note " * 299})
+    assert result.headers["content-type"] == "application/pdf"
+    assert result.headers["cache-control"] == "no-store"
+    with pymupdf.open(stream=result.content, filetype="pdf") as doc:
+        text = " ".join(" ".join(p.get_text() for p in doc).split())
+        assert all(s in text for s in ["Visit QA", "Above range", "9876", "Check <Glucose> & repeat?", "Source p. 1"])
+        assert "Private source" not in text and "owner@example" not in text
+        assert text.count("Note") == 299
