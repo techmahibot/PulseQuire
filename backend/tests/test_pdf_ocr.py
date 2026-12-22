@@ -80,6 +80,7 @@ def test_scan_rotation_can_be_corrected_without_rotating_native_text(rotation):
 
     assert pages[0].source == "native"
     assert pages[1].source == "ocr"
+    assert extract_rows([pages[1]])[1]["name"] == "WBC"
     assert [(row["value"], row["page"]) for row in extract_rows(pages)] == [
         ("10.5", 1), ("6500", 1), ("420000", 1), ("10.5", 2), ("6500", 2), ("420000", 2),
     ]

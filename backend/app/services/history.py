@@ -79,6 +79,8 @@ def extract_rows(pages, *, parse_pipes=True):
             value = re.sub(r"\s+(?:H|L|High|Low|↑|↓)$", "", row["value"], flags=re.I)
             if not re.search(r"[A-Za-z]", row["name"]) or not _NUMBER.fullmatch(value) or not row["unit"]:
                 continue
+            if page.source == "ocr" and row["name"].casefold() in {"wbc", "rbc", "hdl", "ldl", "tsh", "alt", "ast"}:
+                row["name"] = row["name"].upper()
             row["value"] = value
             rows.append({**{k: row[k] for k in _COLUMNS}, "page": page.page})
     return rows
