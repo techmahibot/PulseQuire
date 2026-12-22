@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemePicker } from "../views/Theme";
 import { Install } from "../views/Install";
 import Link from "next/link";
 import { Activity, FileChartColumn, ArrowRight, Eye, EyeOff } from "lucide-react";
@@ -86,7 +87,10 @@ function Auth({ refresh, emailAvailable }: { refresh: () => Promise<void>; email
     </div>
     <main className="authBox">
       <form key={mode} className="stack" onSubmit={submit}>
-        <h1>{reset || emailReset ? "Reset your password" : signup ? "Create an account" : "Sign in"}</h1>
+        <div className="authHeading">
+          <h1>{reset || emailReset ? "Reset your password" : signup ? "Create an account" : "Sign in"}</h1>
+          <ThemePicker/>
+        </div>
         {emailReset && <p>Enter your verified email address to request a reset link.</p>}
         {reset && <p>Enter the recovery code you saved from your profile.</p>}
         {signup && <label>Full name<input name="name" required maxLength={80} autoComplete="name" placeholder="Your name" /></label>}

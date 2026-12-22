@@ -1,3 +1,4 @@
+import { ThemePicker } from "./Theme";
 import {
   Activity, Apple, ArrowDownUp, ChartLine, ChevronRight, FileText, House, LogOut, Menu, Pill, Search, Upload, UserRound, X,
 } from "lucide-react";
@@ -83,6 +84,7 @@ export function Workspace({ user, screen, navigate, openReport, signOut, busy, c
           <button className="searchTrigger" onClick={() => { search.current?.showModal(); searchInput.current?.focus(); }} aria-label="Search PulseQuire">
             <Search size={18} aria-hidden="true" /><span>Search workspace</span><kbd>⌘ / Ctrl K</kbd>
           </button>
+          <ThemePicker/>
           <button className="workspaceAvatar mobileAvatar" aria-label="Profile" onClick={() => go("Profile")}>{user.name.slice(0, 1).toUpperCase()}</button>
         </div>
       </header>

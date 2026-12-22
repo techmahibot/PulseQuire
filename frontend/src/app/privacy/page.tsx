@@ -1,3 +1,4 @@
+import { ThemePicker } from "../../views/Theme";
 import Link from "next/link";
 
 export const metadata = { title: "Privacy policy | PulseQuire" };
@@ -6,7 +7,7 @@ export default function Privacy() {
   return (
     <article className="panel stack" style={{ maxWidth: 720, margin: "5vh auto", padding: "clamp(20px, 5vw, 52px)", lineHeight: 1.65 }}>
       <Link href="/">← Back to PulseQuire</Link>
-      <h1>Privacy policy</h1>
+      <div className="authHeading"><h1>Privacy policy</h1><ThemePicker/></div>
       <p>PulseQuire helps you review lab reports and track medicines. Only upload information you have permission to use.</p>
       <h2>Accounts and reports</h2>
       <p>We use your name, email, password hash and a session cookie to manage access. Our server processes uploaded PDFs to extract text and readings. Saved reports can include identifying details in the extracted text. We store account records, saved reports, family profiles and medicine logs in Neon PostgreSQL. Vercel hosts the app and processes requests.</p>

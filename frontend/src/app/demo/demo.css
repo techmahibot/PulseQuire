@@ -6,10 +6,10 @@
 .samplePreview { padding:clamp(24px,5vw,58px) 0; }
 .sampleEyebrow { font-size:14px; color:var(--teal); font-weight:650; margin-bottom:9px; }
 .sampleSelector { flex-wrap:wrap; margin:24px 0; }
-.sampleSelector button { padding:0 16px; background:white; border:1px solid var(--line); border-radius:24px; }
-.sampleSelector button[aria-pressed=true] { color:white; background:var(--teal); }
+.sampleSelector button { padding:0 16px; background:var(--surface); border:1px solid var(--line); border-radius:24px; }
+.sampleSelector button[aria-pressed=true] { color:white; background:var(--action); }
 .sampleColumns { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr); gap:20px; align-items:start; }
-.sampleSheet { padding:clamp(16px,2.6vw,32px); border:1px solid var(--line); background:white; border-radius:20px; min-width:0; box-shadow:0 6px 24px #133b3510; }
+.sampleSheet { padding:clamp(16px,2.6vw,32px); border:1px solid var(--line); background:var(--surface); border-radius:20px; min-width:0; box-shadow:0 6px 24px #133b3510; }
 .sampleMeta { justify-content:space-between; flex-wrap:wrap; margin-bottom:18px; font-size:14px; color:var(--muted); }
 .sampleSheet .visitNotes { margin:0; padding:0; border:0; }
 .sampleSheet summary { font-size:19px; color:var(--ink); }

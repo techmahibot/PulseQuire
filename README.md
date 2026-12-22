@@ -16,6 +16,8 @@ I built PulseQuire as a solo full-stack project around a common problem. Lab res
 >
 > I built PulseQuire so I could see what changed between two lab reports and trace each number back to the original page. I’ll show how a scanned page becomes a reviewed reading, why the comparison skips incompatible units, and how a reminder reaches a device after the app closes.
 
+**Appearance.** Use the monitor, sun or moon button by the sign-in heading or in the top bar. Choose **System** to follow the device, or **Light** or **Dark** to override it. The preference stays in your browser and syncs across its tabs. Printouts remain light.
+
 **Start without an account.** Open the [sample report](https://pulsequire.vercel.app/demo), select **Outside range**, and compare the two flagged readings with the original PDF. Switch to **Lipid panel** and select **Check details**. HDL has no printed range, so the app leaves its status unresolved. Use the report guide to explain a reading in English or Hindi.
 
 The public preview uses pre-extracted data from two fictional PDFs. The signed-in upload flow runs the extraction pipeline on demand. Use fictional details and the samples built into the app. On an empty dashboard, **Try a sample report** opens the sample picker. Use **Search workspace** or **⌘/Ctrl+K** to jump to a report or tool.
@@ -236,6 +238,7 @@ With Google Chrome installed, run this optional check from the repository root. 
 ```sh
 check_dir=$(mktemp -d)
 npm install --prefix "$check_dir" playwright-core@1.66.1
+NODE_PATH="$check_dir/node_modules" node scripts/check-theme.cjs
 NODE_PATH="$check_dir/node_modules" node scripts/check-reminder.cjs
 ```
 
