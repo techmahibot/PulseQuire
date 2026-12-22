@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Minus } from "lucide-react";
+import { calendarProgress } from "./calendarProgress";
 import type { Medicine } from "./client";
 
 function format(day:string, options:Intl.DateTimeFormatOptions) {
@@ -39,12 +40,9 @@ export function MedicineCalendar({ medicines, today }: { medicines:Medicine[]; t
       {["Mo","Tu","We","Th","Fr","Sa","Su"].map(d => <small key={d}>{d}</small>)}
       {Array.from({length:count},(_,i) => {
         const day = dayAt(i+1);
-        const active = scheduled(day);
-        const logged = active.filter(m => m.days.includes(day)).length;
-        const partial = active.some(m=>m.checks[day]?.logged.length);
-        const state = day > today || !active.length ? "" : logged === active.length ? "full" : logged || partial ? "some" : "none";
+        const {state, label} = calendarProgress(scheduled(day), day, today);
         return <button key={day} style={i ? undefined : {gridColumnStart:offset+1}}
-          aria-label={format(day,{dateStyle:"long"}) + (state ? ", " + logged + " of " + active.length + " medicines complete" : "")}
+          aria-label={format(day,{dateStyle:"long"}) + (state ? ", " + label : "")}
           aria-pressed={day === selected} aria-current={day === today ? "date" : undefined}
           disabled={!state} data-log={state} onClick={() => setSelected(day)}>{i+1}</button>;
       })}
@@ -52,6 +50,7 @@ export function MedicineCalendar({ medicines, today }: { medicines:Medicine[]; t
     <div className="medLegend"><span data-log="full">All logged</span><span data-log="some">Some</span><span data-log="none">No logs</span></div>
     <div className="medDay" aria-live="polite">
       <strong>{format(selected,{dateStyle:"long"})}</strong>
+      {visible.length > 0 && <p>{calendarProgress(visible, selected, today).label}</p>}
       {visible.length ? visible.map(m => {
         const logged = m.days.includes(selected);
         const entry = m.checks[selected];
