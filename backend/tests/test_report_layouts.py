@@ -42,3 +42,22 @@ def test_native_pdf_cells_are_reconstructed_in_reading_order():
 def test_ocr_pipe_rows_with_garbled_values_are_omitted():
     page = ReportPage(page=1, source="ocr", text="St-zt | Te/5 | stot | utqoTboueey\nWBC | 6500 | cells/uL | 4000-11000")
     assert [row["value"] for row in extract_rows([page])] == ["6500"]
+
+
+@pytest.mark.parametrize("sep", [";", "|", "   ", "\t"])
+def test_extended_lab_columns_and_flags(sep):
+    text = "\n".join(sep.join(r) for r in [
+        ["Analyte", "Units", "Observed Value", "Flag", "Biological Reference Interval", "Method"],
+        ["Glucose", "mg/dL", "104 H", "H", "70-99", "Enzymatic"],
+        ["Invalid", "g/L", "<2", "L", "3-8", "Other"],
+        ["Protein", "g/L", "7", "-", "3-8", "Other"],
+    ])
+    rows = extract_rows([ReportPage(page=3, text=text)])
+    assert [(r["value"], r["unit"], r["reference"], r["page"]) for r in rows] == [
+        ("104", "mg/dL", "70-99", 3), ("7", "g/L", "3-8", 3)]
+
+
+def test_missing_range_and_unsupported_header():
+    text = "Test;Unit;Result\nA;mg;5\nTest|Result|Age|Unit\nB|2|40|mg"
+    assert extract_rows([ReportPage(page=1, text=text)]) == [
+        dict(name="A", value="5", unit="mg", reference="", page=1)]

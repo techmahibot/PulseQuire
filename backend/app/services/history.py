@@ -17,6 +17,16 @@ class Reading(BaseModel):
 
 
 _COLUMN_LABELS = {
+    "analyte": "name",
+    "test description": "name",
+    "observed value": "value",
+    "test result": "value",
+    "biological reference interval": "reference",
+    "biological reference range": "reference",
+    "normal range": "reference",
+    "ref. range": "reference",
+    "flag": "flag",
+    "method": "method",
     "test": "name",
     "test name": "name",
     "investigation": "name",
@@ -36,37 +46,41 @@ _NUMBER = re.compile(r"-?[0-9]{1,12}(?:\.[0-9]{1,8})?")
 def extract_rows(pages, *, parse_pipes=True):
     rows = []
     for page in pages:
-        table_columns = None
+        columns = None
+        separator = None
         for line in page.text.splitlines():
             if not line.strip():
                 continue
-            if "|" in line:
-                parts = [part.strip() for part in line.split("|")]
-                if parse_pipes and len(parts) == 4 and parts[0].lower() != "test name":
-                    value = parts[1]
-                    numeric = _NUMBER.fullmatch(value) if page.source == "ocr" else re.search(r"\d", value)
-                    if numeric:
-                        rows.append(dict(zip(_COLUMNS, parts), page=page.page))
-                table_columns = None
+            sep = "|" if "|" in line else ";" if ";" in line else None
+            parts = ([v.strip() for v in line.strip().split(sep)] if sep
+                     else re.split(r"[ \t]{2,}|\t", line.strip()))
+            labels = [_COLUMN_LABELS.get(part.casefold().rstrip(":")) for part in parts]
+            if "name" in labels and "value" in labels:
+                columns = None
+                if None not in labels and len(set(labels)) == len(labels) and {"name", "value", "unit"} <= set(labels):
+                    columns, separator = labels, sep
+                elif sep == "|":
+                    separator = "unsupported"
                 continue
-
-            parts = re.split(r"[ \t]{2,}|\t", line.strip())
-            labels = [_COLUMN_LABELS.get(part.casefold()) for part in parts]
-            if len(labels) == 4 and set(labels) == set(_COLUMNS):
-                table_columns = labels
+            if sep == "|" and not parse_pipes:
                 continue
-            if table_columns is None:
+            if columns and separator == sep:
+                if len(parts) == len(columns) - 1 and columns[-1] == "reference":
+                    parts.append("")
+                if len(parts) != len(columns):
+                    continue
+                row = dict(zip(columns, parts))
+                row.setdefault("reference", "")
+            elif sep == "|" and len(parts) == 4 and separator != "unsupported":
+                row = dict(zip(_COLUMNS, parts))
+            else:
                 continue
-            if len(parts) == 3 and table_columns[-1] == "reference":
-                parts.append("")
-            if len(parts) != 4:
-                table_columns = None
+            # Strip a separate lab flag only. Never guess digits or drop inequality signs.
+            value = re.sub(r"\s+(?:H|L|High|Low|↑|↓)$", "", row["value"], flags=re.I)
+            if not re.search(r"[A-Za-z]", row["name"]) or not _NUMBER.fullmatch(value) or not row["unit"]:
                 continue
-            row = dict(zip(table_columns, parts))
-            if not re.search(r"[A-Za-z]", row["name"]) or not _NUMBER.fullmatch(row["value"]) or not row["unit"]:
-                table_columns = None
-                continue
-            rows.append(dict(row, page=page.page))
+            row["value"] = value
+            rows.append({**{k: row[k] for k in _COLUMNS}, "page": page.page})
     return rows
 
 
