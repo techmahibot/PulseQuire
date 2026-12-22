@@ -33,6 +33,35 @@ export function ReminderSettings({id}: {id: number}) {
     return () => { active = false; window.removeEventListener("focus",refresh); };
   }, [id]);
 
+  const [testing, setTesting] = useState(false);
+  const [cooldown, setCooldown] = useState(false);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = window.setTimeout(() => setCooldown(false), 60000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  async function testDevice() {
+    setTesting(true);
+    setMessage("");
+    try {
+      const worker = await navigator.serviceWorker.getRegistration("/");
+      const sub = await worker?.pushManager.getSubscription();
+      if (!sub || Notification.permission !== "granted") {
+        setEnabled(false);
+        setMessage("Allow notifications and turn reminders on again to test this device.");
+        return;
+      }
+      await request("push/test", sub.toJSON());
+      setCooldown(true);
+      setMessage("Lock your phone now. Look for “PulseQuire test” in about 30 seconds. You can retry after one minute.");
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally {
+      setTesting(false);
+    }
+  }
+
   async function toggle() {
     setPending(true);
     try {
@@ -73,9 +102,19 @@ export function ReminderSettings({id}: {id: number}) {
       <p>Get a private alert on this device, even when the app is closed. Reminders stay on after sign-out until you turn them off.</p>
       {message && <p role="status">{message}</p>}
     </div>
-    <button role="switch" aria-checked={enabled} aria-label="Background reminders" disabled={pending} onClick={toggle}>
+    <button role="switch" aria-checked={enabled} aria-label="Background reminders" disabled={pending || testing} onClick={toggle}>
       {pending ? "Checking…" : enabled ? "On" : "Off"}<span/>
     </button>
+    {enabled && <div className="lockCheck">
+      <button type="button" className="primary" disabled={pending || testing || cooldown} onClick={testDevice}>
+        {testing ? "Scheduling…" : cooldown ? "Test scheduled" : "Test lock screen"}
+      </button>
+      <p>Send one private alert to this device in 30 seconds. Your schedule and streak stay the same.</p>
+      <details><summary>Didn’t see the alert?</summary>
+        <p>On iPhone, open PulseQuire from the Home Screen. Check Settings → Notifications → PulseQuire → Lock Screen.</p>
+        <p>On Android, check Chrome’s site permissions and allow lock screen notifications in Settings. Check Focus or Do Not Disturb on either phone.</p>
+      </details>
+    </div>}
   </section>;
 }
 

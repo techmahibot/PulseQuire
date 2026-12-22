@@ -11,9 +11,9 @@
 .medHeading, .medActions, .medStreaks, .medicineNotice, .medLegend { flex-wrap:wrap; }
 .medPage p, .medLegend { font-size:14px; color:var(--muted); }
 .reminderSettings, .medicineNotice { gap:14px; background:#e3f4ec; color:#0e5845; border-color:#c5e6d9; }
-.reminderSettings button, .medicineNotice button:first-of-type { margin-left:auto; color:inherit; }
-.reminderSettings button span { width:44px; height:26px; background:#627672; border-radius:20px; padding:4px; }
-.reminderSettings button span::after { display:block; content:""; width:18px; height:18px; border-radius:50%; background:white; }
+.reminderSettings [role=switch], .medicineNotice button:first-of-type { margin-left:auto; color:inherit; }
+.reminderSettings [role=switch] span { width:44px; height:26px; background:#627672; border-radius:20px; padding:4px; }
+.reminderSettings [role=switch] span::after { display:block; content:""; width:18px; height:18px; border-radius:50%; background:white; }
 .reminderSettings [aria-checked=true] span { background:#087563; }
 .reminderSettings [aria-checked=true] span::after { margin-left:auto; }
 .reminderSettings [role=status], .dailyMed [role=status] { margin-top:10px; color:var(--brand-deep); }
@@ -64,3 +64,10 @@
 @media(max-width:1000px) and (min-width:851px), (max-width:735px) {
   .jumpCalendar { display:flex; color:var(--teal); margin-block:-10px; width:fit-content; }
 }
+
+.reminderSettings { flex-wrap:wrap; }
+.reminderSettings > div:first-of-type { flex:1; min-width:0; }
+.lockCheck { flex-basis:100%; grid-column:1/-1; border-top:1px solid #b8dece; padding-top:14px; display:grid; gap:10px; }
+.lockCheck button { justify-self:start; min-height:44px; }
+.lockCheck summary { cursor:pointer; font-weight:600; }
+.lockCheck details p { margin-top:8px; }
