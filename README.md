@@ -159,7 +159,7 @@ sequenceDiagram
 
 ## Verification and scope
 
-The latest backend run passed **57 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
+The latest backend run passed **59 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
 
 - **Extraction benchmark.** Eight fictional cases score values, units, ranges and source pages separately. [See the benchmark and known failure cases](docs/report-benchmark.md).
 - **PDF support** covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Sideways scans can be rotated at upload. Other layouts can be reviewed and entered manually.
@@ -220,7 +220,9 @@ From the repository root, run `sh scripts/check-deployment.sh https://pulsequire
 
 ### Live delivery checks
 
-With Google Chrome installed, run this optional check from the repository root. It creates a temporary production account, enables push in an isolated Chrome profile and schedules a fictional reminder in India time. It closes the site tab, waits until 40 seconds after the scheduled minute, then checks the notification title and body. Allow about three minutes and let it finish so it can delete the test account.
+Run `node --test scripts/medicine-worker.test.cjs` to check notification tap routing locally with simulated app windows.
+
+With Google Chrome installed, run this optional check from the repository root. It creates a temporary production account, enables push in an isolated Chrome profile and schedules a fictional reminder in India time. It also requests a one-time test alert. It closes the site tab, waits until 40 seconds after the scheduled minute, then checks that both notifications have distinct titles and private messages. Allow about three minutes and let it finish so it can delete the test account.
 
 ```sh
 check_dir=$(mktemp -d)
@@ -228,7 +230,16 @@ npm install --prefix "$check_dir" playwright-core@1.66.1
 NODE_PATH="$check_dir/node_modules" node scripts/check-reminder.cjs
 ```
 
-This checks Chrome’s notification record while the browser is running. Check lock-screen display and notification permissions separately on target phones.
+This checks Chrome’s notification record while the browser is running. Verify the lock screen separately on each phone.
+
+#### Check a phone without changing a medicine schedule
+
+1. Open [PulseQuire](https://pulsequire.vercel.app/) in Chrome on Android. On iPhone with iOS 16.4 or later, use Safari’s Share → Add to Home Screen, then launch the installed app.
+2. Sign in, open **Medicines**, turn on **Background reminders** and allow notifications.
+3. Tap **Test lock screen**. Once scheduling is confirmed, lock the phone for a minute. Look for **PulseQuire test** on that device only. Tap it and confirm that Medicines opens.
+4. If the alert appears only after unlocking, check the [Android lock screen settings](https://support.google.com/android/answer/9079661?hl=en) or iPhone Settings → Notifications → PulseQuire → Lock Screen. If it never appears, check site permissions, connectivity and Focus or Do Not Disturb before retrying.
+
+The test uses the reminder queue and the current device’s subscription. It has a one-minute cooldown and does not create a medicine, repeat daily or affect streaks. A scheduling confirmation alone cannot tell whether the phone displayed the notification.
 
 For email, keep Profile open while you confirm the link in another tab. Return to Profile and check that **Email verified** appears without reloading. Reopen the used verification link while signed in to check the account status message. After a password reset, check that the old password fails, the new password works and the reset link cannot be reused.
 
