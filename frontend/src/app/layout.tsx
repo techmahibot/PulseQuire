@@ -5,6 +5,7 @@ import "./globals.css";
 import "./account.css";
 import "./workspace.css";
 import "./digest.css";
+import "./theme.css";
 import type { ReactNode } from "react";
 
 export const viewport = { themeColor: "#103f35", viewportFit: "cover" };

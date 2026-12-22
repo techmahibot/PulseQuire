@@ -1,7 +1,7 @@
 .medPage, .medSchedule { display:grid; gap:18px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
 .medLayout { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(330px,1fr); gap:20px; align-items:start; }
 .medBox, .medToday, .reminderSettings, .medicineNotice {
-  background:white; border-radius:20px; padding:clamp(16px,2vw,24px); border:1px solid var(--line);
+  background:var(--surface); border-radius:20px; padding:clamp(16px,2vw,24px); border:1px solid var(--line);
 }
 .medHeading, .medToday, .medControls, .medTime, .medActions, .medStreaks, .medStreaks span,
 .reminderSettings, .medicineNotice, .monthNav, .medLegend, .medDay div, .medDay small {
@@ -10,13 +10,13 @@
 .medHeading, .medToday, .medDay div { justify-content:space-between; }
 .medHeading, .medActions, .medStreaks, .medicineNotice, .medLegend { flex-wrap:wrap; }
 .medPage p, .medLegend { font-size:14px; color:var(--muted); }
-.reminderSettings, .medicineNotice { gap:14px; background:#e3f4ec; color:#0e5845; border-color:#c5e6d9; }
+.reminderSettings, .medicineNotice { gap:14px; background:var(--positive, #e3f4ec); color:var(--positive-text, #0e5845); border-color:var(--outline, #c5e6d9); }
 .reminderSettings [role=switch], .medicineNotice button:first-of-type { margin-left:auto; color:inherit; }
 .reminderSettings [role=switch] span { width:44px; height:26px; background:#627672; border-radius:20px; padding:4px; }
 .reminderSettings [role=switch] span::after { display:block; content:""; width:18px; height:18px; border-radius:50%; background:white; }
 .reminderSettings [aria-checked=true] span { background:#087563; }
 .reminderSettings [aria-checked=true] span::after { margin-left:auto; }
-.reminderSettings [role=status], .dailyMed [role=status] { margin-top:10px; color:var(--brand-deep); }
+.reminderSettings [role=status], .dailyMed [role=status] { margin-top:10px; color:var(--positive-text, var(--brand-deep)); }
 .medicineNotice { margin-bottom:16px; padding:8px 16px; }
 .medToday { background:linear-gradient(112deg,#103f35,#1b6555); color:white; border:0; }
 .medToday h2 { font-size:27px; }
@@ -27,10 +27,10 @@
 .medControls button, .monthNav button { min-width:40px; justify-content:center; border-radius:10px; }
 .medControls button:hover, .monthNav button:hover { background:var(--page); }
 .medStreaks { margin:14px 0 18px; }
-.medStreaks span { padding:5px 10px; border-radius:9px; font-weight:600; font-size:13px; background:#fff0df; color:#8a420e; }
-.medStreaks span + span { background:#efedff; color:#56418b; }
+.medStreaks span { padding:5px 10px; border-radius:9px; font-weight:600; font-size:13px; background:var(--warning, #fff0df); color:var(--warning-text, #8a420e); }
+.medStreaks span + span { background:var(--purple, #efedff); color:var(--purple-text, #56418b); }
 .medActions { border-top:1px solid var(--line); padding-top:16px; gap:8px 18px; }
-.medUndo { color:var(--teal); background:#e5f5ed; border-radius:10px; padding:0 12px; }
+.medUndo { color:var(--teal); background:var(--positive, #e5f5ed); border-radius:10px; padding:0 12px; }
 .monthNav { margin:14px 0 6px; justify-content:space-between; gap:3px; }
 .monthNav button:last-child { color:var(--teal); }
 .medGrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
@@ -39,7 +39,7 @@
 .medGrid button:disabled { opacity:.45; }
 .medGrid button:enabled:hover { background:var(--page); }
 .medGrid [aria-current=date] { box-shadow:inset 0 0 0 1px var(--teal); }
-.medGrid button[aria-pressed=true]:enabled { background:var(--brand-deep); color:white; }
+.medGrid button[aria-pressed=true]:enabled { background:var(--selected, var(--brand-deep)); color:white; }
 .medGrid button[data-log]:not([data-log=""])::after, .medLegend span::before {
   content:""; display:inline-block; background:var(--dot); width:7px; height:7px; border-radius:50%;
 }
@@ -67,7 +67,7 @@
 
 .reminderSettings { flex-wrap:wrap; }
 .reminderSettings > div:first-of-type { flex:1; min-width:0; }
-.lockCheck { flex-basis:100%; grid-column:1/-1; border-top:1px solid #b8dece; padding-top:14px; display:grid; gap:10px; }
+.lockCheck { flex-basis:100%; grid-column:1/-1; border-top:1px solid var(--outline, #b8dece); padding-top:14px; display:grid; gap:10px; }
 .lockCheck button { justify-self:start; min-height:44px; }
 .lockCheck summary { cursor:pointer; font-weight:600; }
 .lockCheck details p { margin-top:8px; }
@@ -77,10 +77,10 @@
 .doseInputs label { flex:1; min-width:0; }
 .doseInputs button { width:40px; justify-content:center; }
 .doseList { display:grid; gap:10px; margin:12px 0 16px; }
-.doseList .medHeading { background:#f4f8f6; border-radius:14px; padding:8px 10px; }
+.doseList .medHeading { background:var(--soft, #f4f8f6); border-radius:14px; padding:8px 10px; }
 .doseList button, .stockPanel button { min-height:44px; }
-.stockPanel { padding:14px; background:#eaf6f2; color:#165344; border-radius:14px; margin-bottom:14px; }
-.stockPanel.low { background:#fff1d7; color:#804010; border:1px solid #f1d397; }
+.stockPanel { padding:14px; background:var(--positive, #eaf6f2); color:var(--positive-text, #165344); border-radius:14px; margin-bottom:14px; }
+.stockPanel.low { background:var(--warning, #fff1d7); color:var(--warning-text, #804010); border:1px solid var(--outline, #f1d397); }
 .stockPanel p, .stockPanel button:not(.primary) { color:inherit; }
 .stockPanel form { margin-top:12px; }
 .stockPanel .pair { row-gap:14px; }

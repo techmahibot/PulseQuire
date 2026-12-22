@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light;
+  --surface: white;
+  --action: #087563;
+}
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b161b;
+    --surface: #132429;
+    --ink: #eff9f6;
+    --muted: #b4c9ca;
+    --line: #30474c;
+    --teal: #70e4c5;
+    --action: #087563;
+    --brand-deep: #155848;
+    --soft: #1c3037;
+    --soft-text: #d2e0e4;
+    --positive: #103f36;
+    --positive-text: #8feaca;
+    --warning: #42301c;
+    --warning-text: #ffd38e;
+    --negative: #48282a;
+    --negative-text: #ffb6a6;
+    --info: #203654;
+    --info-text: #b6d4ff;
+    --purple: #342c53;
+    --purple-text: #d4bfff;
+    --outline: #506b71;
+    --selected: #21715e;
+  }
+  [data-theme="dark"] :focus-visible { outline-color:#94d5ff; }
+  [data-theme="dark"] .authContext { background:radial-gradient(ellipse at top left,#145248,#102f31 70%); }
+  [data-theme="dark"] :is(input,textarea)::placeholder { color:#9ab2b7; opacity:1; }
+  [data-theme="dark"] .primary:hover { background:#096654; }
+  [data-theme="dark"] .workspaceDialog::backdrop { background:#020b10ba; }
+  [data-theme="dark"] .medGrid button[aria-pressed=true]:enabled { box-shadow:inset 0 0 0 2px var(--teal); }
+}

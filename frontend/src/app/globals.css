@@ -34,7 +34,7 @@ button:hover { color: var(--teal); }
 button:disabled { opacity: .65; cursor: not-allowed; }
 :focus-visible { outline: 3px solid #1175cc; outline-offset: 4px; }
 svg { flex: none; }
-header { background: white; border-bottom: 1px solid var(--line); }
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
 .bar { max-width: 1216px; padding: 0 36px; min-height: 78px; margin: auto; }
 .brand { margin-right: auto; font-size: 23px; font-weight: 740; letter-spacing: -.9px; }
 .brand svg {
@@ -43,7 +43,7 @@ header { background: white; border-bottom: 1px solid var(--line); }
   padding: 6px;
   border-radius: 11px;
   color: white;
-  background: var(--teal);
+  background: var(--action);
 }
 main { width: min(940px, 92%); margin: clamp(38px, 7vh, 84px) auto 64px; text-align: center; }
 h1, h2, p { margin: 0; }
@@ -54,15 +54,15 @@ p { color: var(--muted); }
 .drop {
   padding: 28px 20px;
   border-radius: 12px;
-  border: 2px dashed #8ecac1;
-  background: #f1fbf9;
+  border: 2px dashed var(--outline, #8ecac1);
+  background: var(--positive, #f1fbf9);
 }
-.drop.active { border-color: var(--teal); background: #def6f1; }
+.drop.active { border-color: var(--teal); background: var(--positive, #def6f1); }
 .drop h2, .summary span { overflow-wrap: anywhere; }
 .drop p { margin: 5px 0 22px; font-size: 14px; }
 .actions { justify-content: center; flex-wrap: wrap; gap: 18px; }
 .primary {
-  background: var(--teal);
+  background: var(--action);
   color: white;
   min-height: 48px;
   padding: 0 25px;
@@ -79,15 +79,15 @@ p { color: var(--muted); }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
 article, dialog {
   padding: 21px 17px;
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   border: 1px solid var(--line);
 }
 .cards button { text-align: left; font-size: 13px; font-weight: 440; gap: 12px; padding: 12px 6px; border-top: 1px solid var(--line); }
-.cards button:is(:hover, :focus-visible) { background: white; }
+.cards button:is(:hover, :focus-visible) { background: var(--surface); }
 .cards button > svg:last-child { margin-left: auto; }
 .cards strong { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
-[role="alert"] { color: #a42a21; margin-top: 15px; }
+[role="alert"] { color: var(--negative-text, #a42a21); margin-top: 15px; }
 .results h1 { margin: 8px 0; }
 .summary { flex-wrap: wrap; color: var(--muted); }
 .summary button { margin-left: auto; }
