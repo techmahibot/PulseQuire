@@ -1,3 +1,4 @@
+import { ExplainReport } from "./Explanation";
 import { ReportSummary } from "./ReportSummary";
 import { useEffect, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -113,6 +114,7 @@ export function History({user, save, reports = user.reports, focusedReport}:{use
     <details key={report.id + "/" + (focusedReport === report.id)} id={"report-" + report.id} className="panel" open={focusedReport === report.id || undefined}>
       <summary>{report.title} · {report.date}{nameFor(report) && " · " + nameFor(report)}</summary>
       <ReportSummary rows={report.rows} />
+      {report.rows.length > 0 && <ExplainReport id={report.id} />}
       <ReportGuide report={report} />
       <button type="button" onClick={() => printSummary(report)}><Printer size={18} />Print summary</button>
       <details className="visitNotes">

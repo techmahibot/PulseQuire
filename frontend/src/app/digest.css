@@ -23,3 +23,9 @@
   .resultDigest li { grid-template-columns:1fr minmax(0,42%); gap:6px; font-size:14px; }
   .resultDigest li div { grid-column:1/-1; }
 }
+
+.reportExplain { margin:16px 0; background:#f2f5ff; border:1px solid #d5def6; border-radius:16px; padding:18px; }
+.reportExplain h3 { display:flex; gap:8px; align-items:center; color:#304886; }
+.reportExplain p { white-space:pre-line; line-height:1.6; overflow-wrap:anywhere; }
+.reportExplain button { background:#354f96; color:white; justify-self:start; min-height:44px; padding:10px 16px; border-radius:12px; }
+.reportExplain [role=status] p { margin:10px 0; }

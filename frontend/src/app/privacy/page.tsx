@@ -15,6 +15,8 @@ export default function Privacy() {
       <p>The operator can disconnect the sender in <a href="https://myaccount.google.com/connections">Google Account connections</a>. This stops future delivery until the sender reconnects.</p>
       <h2>Optional notifications</h2>
       <p>When you enable background reminders, we store an encrypted browser subscription for this account. Vercel queues scheduled times. Your browser’s push service delivers a generic check-in alert without medicine names or notes. Reminders continue after sign-out. Turn them off under Medicines on each device before sharing it. Calendar imports must be removed separately.</p>
+      <h2>Optional report explanations</h2>
+      <p>When you choose Explain with Gemini, Google receives recognized test names, result counts and categories relative to the printed ranges. Unrecognized names become “other test”. We exclude exact results, source text, profile details, dates and files. Explanations are not saved in your account.</p>
       <h2>Food assistant</h2>
       <p>Our server matches your question to a topic. For supported topics it can send a preset prompt to Google Gemini. Your original question, report and account details are excluded from that prompt.</p>
       <h2>Sharing and deletion</h2>
