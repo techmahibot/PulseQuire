@@ -32,7 +32,11 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 
 **Trend charts.** Save two or more reports for the same person, then open **Trends**. Match a test and unit to see readings by date and a table with the printed ranges and source pages.
 
-**Report guide.** Open a saved report and use **Ask about this report** for the recorded value, range context, or a doctor discussion question. Select **हिन्दी** to read the explanation in Hindi. **Prepare for a doctor visit** includes your questions and concerns in a printable summary.
+**Report guide.** Open a saved report and use **Ask about this report** for the recorded value, range context, or a doctor discussion question. Select **हिन्दी** to read the explanation in Hindi.
+
+**Explain with Gemini** is optional on a saved report with reviewed readings. It sends recognized test labels, counts and range categories to Google. Other labels become “other test”. Exact measurements, ranges, source text, names and dates stay out of the prompt. The server computes all range flags independently of Gemini. A labeled local summary appears if the provider is unavailable.
+
+**Prepare for a doctor visit → Download doctor PDF** exports the selected profile name, report title and date, reviewed readings, range flags, original page numbers and optional visit notes. The server renders notes without saving them. Extracted text and AI responses stay out of the file. Keep downloaded copies private.
 
 **Family and data controls.** Use **Profile** to manage private family profiles, download your account data as JSON, or delete the account after confirming your password. Choose a person when saving a report. Comparisons and trends keep each person's results separate.
 
@@ -67,7 +71,7 @@ flowchart LR
     API --> PDF
     API <--> DB[("Neon PostgreSQL")]
     API -->|Scheduled times| Jobs
-    API --> AI["Gemini<br/>Preset food prompts"]
+    API --> AI["Gemini<br/>Food prompts and opt-in range summaries"]
     API --> Mail["Gmail API<br/>Account links"]
     classDef app fill:#dff5ec,stroke:#167560,color:#103f35
     classDef data fill:#e8efff,stroke:#4269a6,color:#203c68
@@ -162,10 +166,10 @@ sequenceDiagram
 
 ## Verification and scope
 
-GitHub Actions runs backend tests, lint, notification routing tests, a production build and TypeScript checks on pull requests and pushes to main. The latest local backend run passed **62 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
+GitHub Actions runs backend tests, lint, notification routing tests, a production build and TypeScript checks on pull requests and pushes to main. The latest local backend run passed **70 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
 
 - **Extraction benchmark.** Eight fictional cases score values, units, ranges and source pages separately. [See the benchmark and known failure cases](docs/report-benchmark.md).
-- **PDF support** limits each file to 50 pages and each page to 50,000 characters. Extraction covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Sideways scans can be rotated at upload. Other layouts can be reviewed and entered manually.
+- **PDF support** limits each file to 50 pages and each page to 50,000 characters. Extraction covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled semicolon, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Recognized headers may reorder columns or include method and flag fields. Sideways scans get automatic retries when no rows are found, with manual rotation available. Other layouts can be reviewed and entered manually.
 - **Data scope** is fictional demo data. Uploads require acknowledgement. The app stores source text and reviewed readings. The original PDF is available during review. Clinical interpretation belongs with a qualified professional.
 - **Remaining scope** includes arbitrary lab layouts, evaluation against authorized real-world scans, and production privacy and security review. Email verification and recovery require a configured sender. Both accounts must verify their addresses before sharing. [Email and sharing setup](docs/email-and-sharing.md). The Hindi option covers the report guide.
 
@@ -196,7 +200,7 @@ On Windows, use `.venv\Scripts\python.exe` in place of `.venv/bin/python` and ru
 
 Run `.venv/bin/python -m pytest -q` from `backend`. Run `npm run lint` and `npm run build` from `frontend`.
 
-The online wellness assistant uses Google Gemini when `GEMINI_API_KEY` is configured. The English OCR model ships with the backend. [Tesseract model source](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) · [Model license](backend/app/tessdata/LICENSE) · [Mobile medicine tracker screenshot](docs/screenshots/medicine-streak.png)
+Report explanations and the online wellness assistant use Google Gemini when `GEMINI_API_KEY` is configured. The English OCR model ships with the backend. [Tesseract model source](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) · [Model license](backend/app/tessdata/LICENSE) · [Mobile medicine tracker screenshot](docs/screenshots/medicine-streak.png)
 
 <details>
 <summary>Vercel deployment and storage</summary>
