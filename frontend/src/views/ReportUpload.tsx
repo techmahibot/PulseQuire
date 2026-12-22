@@ -219,7 +219,7 @@ export default function ReportUpload({today, save, family, focusSamples = false}
         <p>{file ? `PDF, ${Math.ceil(file.size / 1024)} KB` : `Drag it here or browse files. Maximum size: ${maxUploadMB} MB.`}</p>
         {file && <label className="scanRotation">Scan rotation<select value={rotation} disabled={busy}
           onChange={event => setRotation(event.target.value)}>
-          <option value="0">Use original orientation</option>
+          <option value="0">Auto · retry rotated scans</option>
           <option value="90">Rotate clockwise 90°</option>
           <option value="180">Rotate 180°</option>
           <option value="270">Rotate counterclockwise 90°</option>

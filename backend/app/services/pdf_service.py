@@ -1,5 +1,6 @@
 from pathlib import Path
 from threading import Lock
+from time import monotonic
 from typing import Literal
 
 import pymupdf
@@ -79,8 +80,21 @@ def extract_pages(data: bytes, rotation: int = 0) -> list[ReportPage]:
                 raise ValueError("OCR supports up to five scanned pages per upload. Split the PDF into smaller files.")
             if scanned:
                 with PyTessBaseAPI(path=str(_TESSDATA), lang="eng", oem=OEM.LSTM_ONLY, psm=PSM.AUTO) as engine:
+                    retry_until = monotonic() + 10
                     for page in scanned:
-                        _read_scan(document[page.page - 1], page, engine, rotation)
+                        pdf_page = document[page.page - 1]
+                        _read_scan(pdf_page, page, engine, rotation)
+                        if rotation or extract_rows([page]):
+                            continue
+                        # Keep the original transcript unless a rotated pass yields structured rows.
+                        for angle in (90, 270, 180):
+                            if monotonic() >= retry_until:
+                                break
+                            candidate = ReportPage(page=page.page, text="")
+                            _read_scan(pdf_page, candidate, engine, angle)
+                            if extract_rows([candidate]):
+                                page.text, page.source = candidate.text, "ocr"
+                                break
     except (pymupdf.FileDataError, RuntimeError) as error:
         raise ValueError("This PDF could not be read. Try a new copy.") from error
 
