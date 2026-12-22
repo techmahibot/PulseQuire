@@ -430,3 +430,31 @@ def test_login_cooldown_is_scoped_and_expires(accounts, monkeypatch):
     with database() as db:
         db.execute("UPDATE login_failures SET until_at=0")
     assert login("test-password").status_code == 200
+
+
+@pytest.fixture
+def visit_report(accounts):
+    owner, _ = accounts
+    data = {"title": "Visit QA", "collected": "2025-01-02", "confirmed": True,
+            "pages": [{"page": 1, "text": "Private source text"}],
+            "rows": [{"name": name, "value": "9876", "unit": "mg", "reference": "2-5", "page": 1}
+                     for name in ("Glucose", "Private name")]}
+    return "/api/v1/reports/" + str(owner.post("/api/v1/reports", json=data).json()["id"])
+
+
+def test_explanation_is_opt_in_and_minimal(accounts, visit_report, monkeypatch):
+    import httpx
+    owner, other = accounts
+    url = visit_report + "/explain"
+    sent = []
+    def send(url, **kwargs):
+        sent.append(str(kwargs["json"]))
+        raise httpx.ConnectError("offline")
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(httpx, "post", send)
+    assert other.post(url, json={"consent": True}).status_code == 404
+    assert owner.post(url, json={"consent": False}).status_code == 400
+    assert not sent
+    assert owner.post(url, json={"consent": True}).json()["provider"] == "local"
+    assert "glucose" in sent[0] and "above" in sent[0]
+    assert all(key not in sent[0].lower() for key in ["private", "9876", "visit qa", "2025", "2-5"])

@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi import Body, APIRouter, Depends, Form, HTTPException, Response, UploadFile
 
-from app.store import current_user
+from app.store import current_user, database, decode
+from app.services.report_explanation import explain
 from app.services.history import extract_rows
 from app.services.ranges import Status, range_status
 
@@ -49,3 +50,23 @@ class RangeInput(BaseModel):
 @router.post("/range-check")
 def check_ranges(rows: Annotated[list[RangeInput], Body(max_length=500)]) -> list[Status]:
     return [range_status(row.value, row.unit, row.reference) for row in rows]
+
+
+def owned_report(report_id: int, owner: int = Depends(current_user)):
+    with database() as db:
+        row = db.execute("SELECT payload FROM records WHERE id=? AND owner=? AND kind='reports'",
+                         (report_id, owner)).fetchone()
+    if not row:
+        raise HTTPException(404, "Report unavailable.")
+    return decode(row["payload"])
+
+
+class ExplainRequest(BaseModel):
+    consent: bool = Field(strict=True)
+
+
+@router.post("/{report_id}/explain")
+def explain_report(data: ExplainRequest, report=Depends(owned_report)):
+    if not data.consent or not report["rows"]:
+        raise HTTPException(400, "Confirm sharing and review at least one measurement first.")
+    return explain(report["rows"])
