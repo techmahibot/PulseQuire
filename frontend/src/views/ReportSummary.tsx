@@ -49,7 +49,7 @@ export function ReportSummary({ rows }: { rows: Row[] }) {
               <small>Lab range {row.reference || "unavailable"} · Page {row.page}</small>
             </div>
             <b>{row.value || "—"} {row.unit}</b>
-            <span data-tone={group.id}>{labels[row.status ?? "unknown"]}</span>
+            <span data-tone={row.status === "below" ? "below" : group.id}>{labels[row.status ?? "unknown"]}</span>
           </li>))}
     </ul>
   </div>;
