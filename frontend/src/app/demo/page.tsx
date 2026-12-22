@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemePicker } from "../../views/Theme";
 import { useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowRight, ExternalLink, FileText } from "lucide-react";
@@ -17,6 +18,7 @@ export default function Demo() {
   return <>
     <header><div className="demoBar">
       <Link href="/" className="brand"><Activity aria-hidden="true"/>PulseQuire</Link>
+      <ThemePicker/>
       <Link href="/" className="demoLogin">Sign in <ArrowRight size={16}/></Link>
     </div></header>
     <main className="samplePreview">

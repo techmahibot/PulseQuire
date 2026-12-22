@@ -63,7 +63,7 @@ export function ThemePicker() {
     return () => document.removeEventListener("pointerdown", outside);
   }, []);
   return <details className="themePicker" ref={root}
-    onBlur={e=>{if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false;}}
+    onBlur={e=>{if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open=false;}}
     onKeyDown={e=>{if (e.key === "Escape") close();}}>
     <summary aria-label={"Appearance, " + current.label} title="Change appearance">
       <current.icon size={18}/><span>{current.label}</span><ChevronDown size={14}/>
