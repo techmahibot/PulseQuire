@@ -1,9 +1,9 @@
 // Only the generic offline page is cached. Never store reports, account pages or API responses.
-const cacheName = "medibridge-offline-v1";
+const cacheName = "pulsequire-offline-v2";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.add("/offline.html")).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+self.addEventListener("activate", event => event.waitUntil(Promise.all([caches.delete("medibridge-offline-v1"), self.clients.claim()])));
 self.addEventListener("fetch", event => {
   if (event.request.mode === "navigate" && new URL(event.request.url).origin === self.location.origin) {
     event.respondWith(fetch(event.request).catch(() => caches.match("/offline.html")));
