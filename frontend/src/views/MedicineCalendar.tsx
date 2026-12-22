@@ -27,7 +27,7 @@ export function MedicineCalendar({ medicines, today }: { medicines:Medicine[]; t
     <h2>Check-in calendar</h2>
     <select aria-label="Filter calendar by medicine" value={match ? filter : ""} onChange={e => {setFilter(e.target.value); setSelected(today);}}>
       <option value="">All medicines</option>
-      {medicines.map(m => <option key={m.id} value={m.id}>{m.name} · {m.time}</option>)}
+      {medicines.map(m => <option key={m.id} value={m.id}>{m.name} · {m.times.join(", ")}</option>)}
     </select>
     <div className="monthNav">
       <button aria-label="Previous month" disabled={first <= earliest} onClick={() => setSelected(dayAt(0))}><ChevronLeft size={19}/></button>
@@ -41,9 +41,10 @@ export function MedicineCalendar({ medicines, today }: { medicines:Medicine[]; t
         const day = dayAt(i+1);
         const active = scheduled(day);
         const logged = active.filter(m => m.days.includes(day)).length;
-        const state = day > today || !active.length ? "" : !logged ? "none" : logged === active.length ? "full" : "some";
+        const partial = active.some(m=>m.checks[day]?.logged.length);
+        const state = day > today || !active.length ? "" : logged === active.length ? "full" : logged || partial ? "some" : "none";
         return <button key={day} style={i ? undefined : {gridColumnStart:offset+1}}
-          aria-label={format(day,{dateStyle:"long"}) + (state ? ", " + logged + " of " + active.length + " logged" : "")}
+          aria-label={format(day,{dateStyle:"long"}) + (state ? ", " + logged + " of " + active.length + " medicines complete" : "")}
           aria-pressed={day === selected} aria-current={day === today ? "date" : undefined}
           disabled={!state} data-log={state} onClick={() => setSelected(day)}>{i+1}</button>;
       })}
@@ -53,8 +54,10 @@ export function MedicineCalendar({ medicines, today }: { medicines:Medicine[]; t
       <strong>{format(selected,{dateStyle:"long"})}</strong>
       {visible.length ? visible.map(m => {
         const logged = m.days.includes(selected);
+        const entry = m.checks[selected];
+        const times = entry?.times ?? (selected===today ? m.times : []);
         return <div key={m.id}><span>{m.name}</span>
-          <small>{logged ? <Check size={15}/> : <Minus size={15}/>}{logged ? "Logged" : "No log"}</small></div>;
+          <small>{logged ? <Check size={15}/> : <Minus size={15}/>}{times.length ? times.map(t=>t+(entry?.logged.includes(t) || logged ? " ✓" : " —")).join(" · ") : logged ? "Logged" : "No log"}</small></div>;
       }) : <p>No scheduled medicines on this date.</p>}
     </div>
   </section>;
