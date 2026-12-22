@@ -9,7 +9,16 @@ from app.store import decode, encode, hosted
 Clock = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")]
 
 
+class Inventory(BaseModel):
+    stock: int = Field(ge=0, le=1000000, strict=True)
+    units: int = Field(ge=1, le=1000, strict=True)
+    threshold: int = Field(ge=0, le=1000000, strict=True)
+    refill_time: Clock
+
+
 class Medicine(BaseModel):
+    inventory: Inventory | None = None
+    expected_stock: int | None = Field(default=None, exclude=True)
     model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=80)
     time: Clock
@@ -71,3 +80,24 @@ def history(db, med, today):
     med["checks"] = checks
     med["logged"] = checks[today]["logged"] if today in checks else (
         [med["time"]] if today in med["days"] else [])
+
+def adjust(med, taken, minute, logging):
+    inventory = med.get("inventory")
+    if logging:
+        # Zero stock must never prevent a truthful check-in. Undo restores only
+        # the actual inventory deduction, even after a quantity change.
+        used = min(inventory["stock"], inventory["units"]) if inventory else 0
+        taken[minute] = used
+        if inventory:
+            inventory["stock"] -= used
+    else:
+        used = taken.pop(minute)
+        if inventory:
+            inventory["stock"] += used
+
+
+def reminders(med):
+    times = set(slots(med))
+    if inventory := med.get("inventory"):
+        times.add(inventory["refill_time"])
+    return sorted(times)

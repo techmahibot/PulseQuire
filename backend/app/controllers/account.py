@@ -289,7 +289,7 @@ def compare(first: int, second: int, owner: int = Depends(current_user)):
 def schedule_reminder(owner, med):
     try:
         active = set(push.times(owner))
-        push.schedule([minute for minute in medicines.slots(med) if minute in active])
+        push.schedule([minute for minute in medicines.reminders(med) if minute in active])
     except httpx.HTTPError:
         return False
     return True
@@ -320,10 +320,8 @@ def log(record_id: int, data: CheckIn, owner: int = Depends(current_user)):
         day = data.day.isoformat()
         taken = medicines.daily(db, record_id, day, med)
         if data.taken != (minute in taken):
-            if data.taken:
-                taken[minute] = 0
-            else:
-                taken.pop(minute)
+            medicines.adjust(med, taken, minute, data.taken)
+            medicines.update(db, record_id, med)
             medicines.save_day(db, record_id, day, med, taken)
     return {"ok": True}
 
@@ -355,7 +353,33 @@ def edit_medicine(record_id: int, data: Medicine, owner: int = Depends(current_u
             taken = {data.time: next(iter(taken.values()))}
         if set(taken) - set(data.times):
             raise HTTPException(409, "Keep today’s logged times or undo those check-ins before removing them.")
-        med.update(data.model_dump())
+        current = med.get("inventory")
+        if "inventory" in data.model_fields_set and data.expected_stock != (current and current["stock"]):
+            raise HTTPException(409, "Stock changed. Refresh before editing this schedule.")
+        changes = data.model_dump()
+        if "inventory" not in data.model_fields_set:
+            changes.pop("inventory")
+        if "times" not in data.model_fields_set and len(medicines.slots(med)) > 1:
+            raise HTTPException(409, "Refresh to edit all scheduled doses.")
+        med.update(changes)
         medicines.update(db, record_id, med)
         medicines.save_day(db, record_id, day, med, taken)
     return {"ok": True, "scheduled": schedule_reminder(owner, med)}
+
+class Refill(BaseModel):
+    amount: int = Field(gt=0, le=1000000, strict=True)
+    expected_stock: int = Field(ge=0, strict=True)
+
+
+@router.post("/medicines/{record_id}/refill")
+def refill(record_id: int, data: Refill, owner: int = Depends(current_user)):
+    with database() as db:
+        med = medicines.locked_medicine(db, owner, record_id)
+        inventory = med.get("inventory")
+        if not inventory or inventory["stock"] != data.expected_stock:
+            raise HTTPException(409, "Stock changed. Refresh before adding another refill.")
+        if inventory["stock"] + data.amount > 1000000:
+            raise HTTPException(422, "Check the refill quantity.")
+        inventory["stock"] += data.amount
+        medicines.update(db, record_id, med)
+    return {"ok": True}
