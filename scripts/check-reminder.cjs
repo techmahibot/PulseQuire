@@ -27,6 +27,11 @@ async function check() {
     await toggle.click();
     await page.locator('.reminderSettings [role="status"]').waitFor({ timeout: 75000 });
     assert.equal(await toggle.getAttribute("aria-checked"), "true");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const checkButton = page.getByRole("button", { name: "Test lock screen" });
+    await checkButton.click();
+    await page.getByText(/Lock your phone now/).waitFor();
+    assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
     const due = Math.ceil((Date.now() + 45000) / 60000) * 60000;
     const time = new Date(due).toLocaleTimeString("en-GB", {
       timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
@@ -42,8 +47,11 @@ async function check() {
       const worker = await navigator.serviceWorker.ready;
       return (await worker.getNotifications()).map(n => [n.title, n.body]);
     });
-    assert.deepEqual(alerts, [["PulseQuire check-in", "Open PulseQuire to review your schedule."]]);
-    console.log("Received a private reminder.");
+    assert.deepEqual(alerts.sort(), [
+      ["PulseQuire check-in", "Open PulseQuire to review your schedule."],
+      ["PulseQuire test", "Test notification received. Tap to open PulseQuire."],
+    ]);
+    console.log("Received both a private reminder and a separate test alert.");
   } finally {
     try {
       if (created) {
