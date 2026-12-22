@@ -102,7 +102,7 @@ flowchart TB
     class Delta result
 ```
 
-**A failure I can reproduce.** The sideways CBC in the [eight-case synthetic benchmark](docs/report-benchmark.md) yielded **0 of 3 rows**. With the rotation correction selected, the same scan yielded **3 of 3**. This is why the review screen exposes rotation, original pages and editable values. The fixtures cover a limited set of layouts.
+**An OCR regression test.** The sideways CBC in the [eight-case synthetic benchmark](docs/report-benchmark.md) originally yielded **0 of 3 rows**. Automatic rotation now recovers **3 of 3** on that fixture. This is why the review screen exposes rotation, original pages and editable values. The fixtures cover a limited set of layouts.
 
 **How comparison works.** The API matches test names case-insensitively and requires identical units. It calculates the absolute change with decimal arithmetic and shows a percentage only for a positive baseline. Each value keeps its own lab’s reference range. A missing range can leave a status unknown even when the two values can be compared.
 
