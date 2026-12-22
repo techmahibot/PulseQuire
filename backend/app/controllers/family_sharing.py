@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/v1/family")
 
 class ShareRequest(BaseModel):
     email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)
-    consent: bool
+    consent: bool = Field(strict=True)
 
 
 @router.get("/sharing")
@@ -92,8 +92,9 @@ def shared_reports(member_id: int, viewer: int = Depends(current_user)):
         reports = [report for report in records(db, access["owner"], "reports")
                    if report.get("family_id") == member_id]
 
+    # Only expose the fields used by the read-only view, even if stored reports grow.
+    reports = [{key: report[key] for key in ("id", "title", "date", "rows")} for report in reports]
     for report in reports:
-        report.pop("pages", None)
         for row in report["rows"]:
             row["status"] = range_status(row["value"], row["unit"], row["reference"])
     return sorted(reports, key=lambda report: report["date"], reverse=True)

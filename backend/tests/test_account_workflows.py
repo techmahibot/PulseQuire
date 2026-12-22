@@ -281,6 +281,7 @@ def test_family_sharing_is_verified_read_only_scoped_and_revocable(accounts):
     assert owner.put(share_url, json=invite).status_code == 404
     with database() as db:
         db.execute("INSERT INTO verified_emails VALUES(?,?)", (viewer_id, 1))
+    assert owner.put(share_url, json={**invite, "consent": "yes"}).status_code == 422
     assert owner.put(share_url, json={**invite, "consent": False}).status_code == 400
     assert viewer.put(share_url, json={"email": "owner@example.invalid", "consent": True}).status_code == 404
     assert owner.put(share_url, json=invite).status_code == 200
@@ -289,7 +290,7 @@ def test_family_sharing_is_verified_read_only_scoped_and_revocable(accounts):
     assert viewer.get("/api/v1/family/sharing").json()["incoming"][0]["id"] == member_id
     saved = viewer.get(reports_url).json()
     assert [row["id"] for row in saved] == [shared_id]
-    assert "pages" not in saved[0]
+    assert set(saved[0]) == {"id", "title", "date", "rows"}
     assert saved[0]["rows"][0]["status"] == "within"
     assert viewer.get(f"/api/v1/family/shared/{other_id}/reports").status_code == 404
     assert viewer.get("/api/v1/account/export").json()["reports"] == []
