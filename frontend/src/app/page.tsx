@@ -230,6 +230,8 @@ export default function Home() {
         setFeedback("Report saved to your library.");
       } else if (path === "medicines" || (method === "PATCH" && path.startsWith("medicines/"))) {
         setFeedback(result.scheduled === false ? "Schedule saved, but alerts couldn’t be scheduled. Retry by saving the schedule again." : "Medicine schedule saved.");
+      } else if (path.endsWith("/refill")) {
+        setFeedback("Refill added. Stock updated.");
       } else if (path.startsWith("medicines/")) {
         setFeedback("taken" in data && data.taken ? "Medicine check-in saved." : "Medicine check-in undone.");
       }
