@@ -16,11 +16,12 @@ function CheckInWeek({user}: {user: Account}) {
     day.setUTCDate(day.getUTCDate() - 6 + i);
     return day.toISOString().slice(0, 10);
   });
-  const logged = user.medicines.filter(m => m.days.includes(selected));
+  const countFor = (m:Account["medicines"][number],day:string) => m.checks[day]?.logged.length ?? Number(m.days.includes(day));
+  const logged = user.medicines.filter(m => countFor(m,selected));
   return <div className="checkWeek">
     <div role="group" aria-label="Medicine logs for the last seven days">
       {dates.map(day => {
-        const count = user.medicines.filter(m => m.days.includes(day)).length;
+        const count = user.medicines.reduce((n,m)=>n+countFor(m,day),0);
         return <button key={day} aria-pressed={selected === day} onClick={() => setSelected(day)}
           aria-label={reportDate.format(new Date(day)) + ", " + count + " logged"}>
           {new Date(day).toLocaleDateString("en-GB", {weekday:"short",timeZone:"UTC"})}
@@ -28,7 +29,7 @@ function CheckInWeek({user}: {user: Account}) {
         </button>;
       })}
     </div>
-    <small role="status">{selected === user.today ? "Today" : reportDate.format(new Date(selected))} · {logged.length ? logged.map(m => m.name).join(", ") : "No check-ins recorded"}</small>
+    <small role="status">{selected === user.today ? "Today" : reportDate.format(new Date(selected))} · {logged.length ? logged.map(m => m.name+" ("+countFor(m,selected)+")").join(", ") : "No check-ins recorded"}</small>
   </div>;
 }
 
@@ -37,12 +38,14 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
   openSamples: () => void; save: Save;
 }) {
   const [selected, setSelected] = useState(user.reports[0]?.id);
-  const taken = user.medicines.filter(med => med.days.includes(user.today)).length;
+  const doses = user.medicines.flatMap(m=>m.times.map(time=>({...m,time,checked:m.logged.includes(time)})));
+  const taken = doses.filter(d=>d.checked).length;
+  const low = user.medicines.filter(m=>m.inventory && m.inventory.stock <= m.inventory.threshold);
   const todayDisplay = new Intl.DateTimeFormat("en-IN", {
     weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
   }).format(new Date(user.today));
-  const medicineList = [...user.medicines].sort((a, b) =>
-    Number(a.days.includes(user.today)) - Number(b.days.includes(user.today)) || a.time.localeCompare(b.time),
+  const medicineList = doses.sort((a, b) =>
+    Number(a.checked) - Number(b.checked) || a.time.localeCompare(b.time),
   );
   const tools = [
     { label: "Compare reports", icon: ArrowDownUp, screen: "Compare" },
@@ -65,18 +68,21 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
           <button className="dashLink" onClick={() => go("Medicines")}>Manage</button>
         </div>
         {medicineList.length ? <>
+          {low.length>0 && <button className="stockPanel low" onClick={()=>go("Medicines")}>
+            Refill due · {low.map(m=>m.name).join(", ")} <ChevronRight size={16}/>
+          </button>}
           <div className="medProgress">
-            <span>{taken} of {medicineList.length} logged</span>
+            <span>{taken} of {medicineList.length} doses logged</span>
             <progress aria-label="Medicines logged today" value={taken} max={medicineList.length} />
           </div>
           <ul className="dashboardList">
             {medicineList.slice(0, 4).map(medicine => {
-              const checked = medicine.days.includes(user.today);
-              return <li className="quickMedicine" key={medicine.id}>
+              const checked = medicine.checked;
+              return <li className="quickMedicine" key={medicine.id+medicine.time}>
                 <div><strong>{medicine.name}</strong><small>{clock.format(new Date(user.today + "T" + medicine.time + ":00Z"))} IST{medicine.streak > 0 && " · " + medicine.streak + " day streak"}</small></div>
                 <button className={checked ? "checkIn isTaken" : "checkIn"} aria-pressed={checked}
-                  aria-label={checked ? "Undo check-in for " + medicine.name : "Mark " + medicine.name + " as taken"}
-                  onClick={() => { void save("medicines/" + medicine.id, { day: user.today, taken: !checked }, "PUT"); }}>
+                  aria-label={(checked ? "Undo " : "Log ") + medicine.name + " at " + medicine.time}
+                  onClick={() => { void save("medicines/" + medicine.id, { day: user.today, time: medicine.time, taken: !checked }, "PUT"); }}>
                   <Check size={17} aria-hidden="true" />{checked ? "Logged" : "Log taken"}
                 </button>
               </li>;

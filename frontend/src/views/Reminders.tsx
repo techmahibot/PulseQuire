@@ -121,7 +121,8 @@ export function ReminderSettings({id}: {id: number}) {
 export function ReminderBanner({user, open}: {user:Account; open:()=>void}) {
   const [minute, setMinute] = useState("");
   const [dismissed, dismiss] = useState("");
-  const due = user.medicines.some(m => m.time === minute && !m.days.includes(user.today));
+  const due = user.medicines.some(m => m.times.includes(minute) && !m.logged.includes(minute));
+  const refill = user.medicines.some(({inventory:i}) => i && i.stock <= i.threshold && i.refill_time === minute);
   const slot = user.today + "/" + minute;
   useEffect(() => {
     function tick() {
@@ -134,9 +135,9 @@ export function ReminderBanner({user, open}: {user:Account; open:()=>void}) {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
   }, [user.today]);
 
-  if (!due || dismissed === slot) return null;
+  if ((!due && !refill) || dismissed === slot) return null;
   return <div className="medicineNotice" role="status"><BellRing size={20}/>
-    <strong>{minute} IST · Medicine check-in</strong>
+    <strong>{minute} IST · {refill ? (due ? "Check-in and refill" : "Refill reminder") : "Medicine check-in"}</strong>
     <button onClick={open}>View schedule</button>
     <button aria-label="Dismiss reminder" onClick={() => dismiss(slot)}><X size={16}/></button>
   </div>;
@@ -144,15 +145,19 @@ export function ReminderBanner({user, open}: {user:Account; open:()=>void}) {
 
 export function downloadReminder(medicine: Medicine, today: string) {
   const now = new Date();
-  const start = new Date(today + "T" + medicine.time + ":00+05:30");
-  if (start <= now || medicine.days.includes(today)) start.setUTCDate(start.getUTCDate() + 1);
   const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").slice(0,15) + "Z";
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PulseQuire//Daily reminder//EN",
+    ...medicine.times.flatMap(time => {
+      const start = new Date(today + "T" + time + ":00+05:30");
+      if (start <= now || medicine.logged.includes(time)) start.setUTCDate(start.getUTCDate() + 1);
+      return [
     "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@pulsequire", "DTSTAMP:" + utc(now),
     "DTSTART:" + utc(start), "DURATION:PT5M", "RRULE:FREQ=DAILY", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
     "SUMMARY:PulseQuire check-in", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
-    "DESCRIPTION:Review your PulseQuire schedule", "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
+    "DESCRIPTION:Review your PulseQuire schedule", "END:VALARM", "END:VEVENT",
+      ];
+    }), "END:VCALENDAR", "",
   ];
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type:"text/calendar;charset=utf-8"}));
