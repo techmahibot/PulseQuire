@@ -91,3 +91,8 @@
   .medToday h2 { font-size:20px; }
   .medRing { flex-shrink:0; }
 }
+.medDay div { flex-wrap:wrap; }
+.medDay small { max-width:100%; overflow-wrap:anywhere; }
+.medCalendar select { width:100%; min-width:0; }
+.medCalendar { min-width:0; }
+.dashboard .stockPanel.low { max-width:100%; text-align:left; overflow-wrap:anywhere; }

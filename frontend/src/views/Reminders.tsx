@@ -152,10 +152,10 @@ export function downloadReminder(medicine: Medicine, today: string) {
       const start = new Date(today + "T" + time + ":00+05:30");
       if (start <= now || medicine.logged.includes(time)) start.setUTCDate(start.getUTCDate() + 1);
       return [
-    "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@pulsequire", "DTSTAMP:" + utc(now),
-    "DTSTART:" + utc(start), "DURATION:PT5M", "RRULE:FREQ=DAILY", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
-    "SUMMARY:PulseQuire check-in", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
-    "DESCRIPTION:Review your PulseQuire schedule", "END:VALARM", "END:VEVENT",
+        "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@pulsequire", "DTSTAMP:" + utc(now),
+        "DTSTART:" + utc(start), "DURATION:PT5M", "RRULE:FREQ=DAILY", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
+        "SUMMARY:PulseQuire check-in", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
+        "DESCRIPTION:Review your PulseQuire schedule", "END:VALARM", "END:VEVENT",
       ];
     }), "END:VCALENDAR", "",
   ];

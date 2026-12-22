@@ -27,6 +27,7 @@ export function ScheduleForm({medicine, save, close}: {medicine?: Medicine; save
     <div className="medHeading"><strong>Daily doses · IST</strong>
       <button type="button" className="dashLink" disabled={times.length>=8} onClick={()=>setTimes([...times,""])}><Plus size={16}/>Add time</button>
     </div>
+    <p>Add up to eight times. Each time has its own check-in.</p>
     <div className="doseInputs">{times.map((time,i)=><div key={i}>
       <label>Dose {i+1}<input type="time" required value={time}
         onChange={e=>setTimes(times.map((t,j)=>i===j?e.target.value:t))}/></label>
@@ -64,6 +65,7 @@ export function Stock({med, save}:{med:Medicine;save:Save}) {
       <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}><PackagePlus size={17}/>{open?"Cancel":"Refill"}</button>
     </div>
     <p>{doses} full {doses===1?"dose":"doses"} left · {inv.units} per dose</p>
+    {inv.stock < inv.units && <p>Less than one full dose recorded. Check your count and update it with the edit button.</p>}
     <p>Alert at {inv.threshold} or fewer · {inv.refill_time} IST</p>
     {open && <form className="stack" onSubmit={async e=>{
       e.preventDefault();
