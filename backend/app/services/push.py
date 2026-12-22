@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from pywebpush import WebPushException, webpush
 
 from app.store import database, decode
+from app.services.medicines import reminders, slots
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -52,7 +53,7 @@ def times(owner=None):
         if owner is not None:
             query += " AND owner=?"
         rows = db.execute(query, (owner,) if owner is not None else ()).fetchall()
-    return sorted({decode(row["payload"])["time"] for row in rows})
+    return sorted({t for row in rows for t in reminders(decode(row["payload"]))})
 
 
 def schedule(slots):
@@ -63,10 +64,10 @@ def schedule(slots):
     response.raise_for_status()
 
 
-def deliver(subscription, *, test=False):
+def deliver(subscription, *, test=False, message="check-in"):
     try:
         with PushSession() as session:
-            response = webpush(subscription_info=subscription, data="test" if test else "check-in", ttl=60 if test else 300, timeout=6,
+            response = webpush(subscription_info=subscription, data="test" if test else message, ttl=60 if test else 300, timeout=6,
                                vapid_private_key=os.environ["VAPID_PRIVATE_KEY"],
                                vapid_claims={"sub": config()}, requests_session=session)
             return response.status_code
@@ -86,28 +87,42 @@ def dispatch(instant: int):
     slot = day + "/" + minute
     active = set()
     due = set()
+    refills = set()
     with database() as db:
-        rows = db.execute("""SELECT r.owner,r.payload,l.day FROM records r
+        rows = db.execute("""SELECT r.owner,r.payload,l.day,c.payload AS checks FROM records r
             LEFT JOIN logs l ON l.medicine=r.id AND l.day=?
-            WHERE r.kind='medicines' AND r.owner IN (SELECT owner FROM push_devices)""", (day,)).fetchall()
+            LEFT JOIN dose_checks c ON c.medicine=r.id AND c.day=?
+            WHERE r.kind='medicines' AND r.owner IN (SELECT owner FROM push_devices)""", (day, day)).fetchall()
         for row in rows:
-            if decode(row["payload"])["time"] == minute:
-                active.add(row["owner"])
-                if not row["day"]:
-                    due.add(row["owner"])
-        devices = db.execute("SELECT endpoint_hash,owner FROM push_devices").fetchall() if due else []
+            med = decode(row["payload"])
+            owner = row["owner"]
+            if minute in slots(med):
+                active.add(owner)
+                if not row["day"] and not (row["checks"] and minute in decode(row["checks"])["taken"]):
+                    due.add(owner)
+            inv = med.get("inventory")
+            if inv and inv["refill_time"] == minute:
+                active.add(owner)
+                if inv["stock"] <= inv["threshold"]:
+                    refills.add(owner)
+        recipients = due | refills
+        devices = db.execute("SELECT endpoint_hash,owner FROM push_devices").fetchall() if recipients else []
     sent = 0
     retry = False
     for device in devices:
         owner, key = device["owner"], device["endpoint_hash"]
-        if owner not in due:
+        if owner not in recipients:
             continue
         with database() as db:
             claim = db.execute("""UPDATE push_devices SET last_slot=? WHERE endpoint_hash=? AND owner=?
                 AND (last_slot IS NULL OR last_slot<?) RETURNING subscription""", (slot, key, owner, slot)).fetchone()
         if not claim:
             continue
-        status = deliver(decode(claim["subscription"]))
+        sub = decode(claim["subscription"])
+        if owner in refills:
+            status = deliver(sub, message="both" if owner in due else "refill")
+        else:
+            status = deliver(sub)
         if 200 <= status < 300:
             sent += 1
         elif status in (404, 410):

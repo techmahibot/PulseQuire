@@ -10,10 +10,16 @@ self.addEventListener("fetch", event => {
   }
 });
 self.addEventListener("push", event => {
-  const test = event.data?.text() === "test";
+  const kind = event.data?.text();
+  const test = kind === "test";
+  const refill = kind === "refill" || kind === "both";
+  const body = kind === "both" ? "Open PulseQuire to review your schedule and supplies."
+    : refill ? "Open PulseQuire to review your supplies."
+    : test ? "Test notification received. Tap to open PulseQuire."
+    : "Open PulseQuire to review your schedule.";
   event.waitUntil(self.registration.showNotification(test ? "PulseQuire test" : "PulseQuire check-in", {
-    body: test ? "Test notification received. Tap to open PulseQuire." : "Open PulseQuire to review your schedule.",
-    icon: "/bridge-192.png", tag: test ? "pulsequire-test" : "medibridge-check-in"
+    body,
+    icon: "/bridge-192.png", tag: test ? "pulsequire-test" : refill ? "pulsequire-supply" : "medibridge-check-in"
   }));
 });
 self.addEventListener("notificationclick", event => {
