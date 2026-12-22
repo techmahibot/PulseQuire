@@ -83,6 +83,9 @@ schema = """
         CREATE TABLE IF NOT EXISTS push_checks(
           endpoint_hash TEXT PRIMARY KEY REFERENCES push_devices(endpoint_hash) ON DELETE CASCADE,
           ticket TEXT UNIQUE NOT NULL, due INTEGER NOT NULL, claimed INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS dose_checks(
+          medicine INTEGER REFERENCES records ON DELETE CASCADE, day TEXT, payload BLOB NOT NULL,
+          PRIMARY KEY(medicine,day));
         CREATE TABLE IF NOT EXISTS logs(
           medicine INTEGER REFERENCES records ON DELETE CASCADE, day TEXT, PRIMARY KEY(medicine,day));
 """

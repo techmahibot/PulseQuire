@@ -6,7 +6,8 @@ from zoneinfo import ZoneInfo
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 import httpx
-from app.services import push
+from app.services import push, medicines
+from app.services.medicines import Clock, Medicine
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -192,6 +193,7 @@ def account_snapshot(owner: int):
             days = {r["day"] for r in db.execute("SELECT day FROM logs WHERE medicine=?", (med["id"],))}
             med["streak"] = streak(days, day)
             med["days"] = sorted(days)
+            medicines.history(db, med, day.isoformat())
             med["best_streak"] = best_streak(med["days"])
     return dict(profile, email_verified=verified, id=owner, today=day, medicines=medicines, family=family,
                 reports=sorted(reports, key=lambda report: report["date"], reverse=True))
@@ -284,17 +286,10 @@ def compare(first: int, second: int, owner: int = Depends(current_user)):
     return dict(older=older["id"], newer=newer["id"], changes=comparison(older, newer))
 
 
-class Medicine(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-    name: str = Field(min_length=1, max_length=80)
-    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
-    note: str = Field(max_length=100)
-
-
-def schedule_reminder(owner, minute):
+def schedule_reminder(owner, med):
     try:
-        if minute in push.times(owner):
-            push.schedule([minute])
+        active = set(push.times(owner))
+        push.schedule([minute for minute in medicines.slots(med) if minute in active])
     except httpx.HTTPError:
         return False
     return True
@@ -303,10 +298,11 @@ def schedule_reminder(owner, minute):
 @router.post("/medicines")
 def add_medicine(data: Medicine, owner: int = Depends(current_user)):
     record_id = add_record(owner, "medicines", dict(data.model_dump(), started=today().isoformat()))
-    return {"id": record_id, "scheduled": schedule_reminder(owner, data.time)}
+    return {"id": record_id, "scheduled": schedule_reminder(owner, data.model_dump())}
 
 
 class CheckIn(BaseModel):
+    time: Clock | None = None
     day: date
     taken: bool
 
@@ -314,19 +310,21 @@ class CheckIn(BaseModel):
 @router.put("/medicines/{record_id}")
 def log(record_id: int, data: CheckIn, owner: int = Depends(current_user)):
     with database() as db:
-        if not hosted:
-            db.execute("BEGIN IMMEDIATE")
-        med = db.execute("SELECT payload FROM records WHERE owner=? AND kind='medicines' AND id=?",
-                         (owner, record_id)).fetchone()
-        if not med:
-            raise HTTPException(404, "Medicine unavailable.")
+        med = medicines.locked_medicine(db, owner, record_id)
         if data.day != today():
             raise HTTPException(409, "The date changed. Refresh to log today.")
-        params = (record_id, data.day.isoformat())
-        if data.taken:
-            db.execute("INSERT INTO logs VALUES(?,?) ON CONFLICT(medicine,day) DO NOTHING", params)
-        else:
-            db.execute("DELETE FROM logs WHERE medicine=? AND day=?", params)
+        times = medicines.slots(med)
+        minute = data.time or (times[0] if len(times) == 1 else None)
+        if minute not in times:
+            raise HTTPException(409, "Refresh and select a scheduled time.")
+        day = data.day.isoformat()
+        taken = medicines.daily(db, record_id, day, med)
+        if data.taken != (minute in taken):
+            if data.taken:
+                taken[minute] = 0
+            else:
+                taken.pop(minute)
+            medicines.save_day(db, record_id, day, med, taken)
     return {"ok": True}
 
 
@@ -350,13 +348,14 @@ def food(data: Question, owner: int = Depends(current_user)):
 @router.patch("/medicines/{record_id}")
 def edit_medicine(record_id: int, data: Medicine, owner: int = Depends(current_user)):
     with database() as db:
-        if not hosted:
-            db.execute("BEGIN IMMEDIATE")
-        query = "SELECT payload FROM records WHERE owner=? AND id=? AND kind='medicines'"
-        row = db.execute(query + (" FOR UPDATE" if hosted else ""), (owner, record_id)).fetchone()
-        if not row:
-            raise HTTPException(404, "Medicine unavailable.")
-        updated = {**decode(row["payload"]), **data.model_dump()}
-        db.execute("UPDATE records SET payload=? WHERE owner=? AND id=? AND kind='medicines'",
-                   (encode(updated), owner, record_id))
-    return {"ok": True, "scheduled": schedule_reminder(owner, data.time)}
+        med = medicines.locked_medicine(db, owner, record_id)
+        day = today().isoformat()
+        taken = medicines.daily(db, record_id, day, med)
+        if taken and len(medicines.slots(med)) == len(data.times) == 1:
+            taken = {data.time: next(iter(taken.values()))}
+        if set(taken) - set(data.times):
+            raise HTTPException(409, "Keep today’s logged times or undo those check-ins before removing them.")
+        med.update(data.model_dump())
+        medicines.update(db, record_id, med)
+        medicines.save_day(db, record_id, day, med, taken)
+    return {"ok": True, "scheduled": schedule_reminder(owner, med)}
