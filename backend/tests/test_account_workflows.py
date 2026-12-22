@@ -376,3 +376,37 @@ def test_dispatch_deduplicates_and_checks_current_logs(accounts, device, monkeyp
     assert push.dispatch(job)["sent"] == 1
     assert push.dispatch(job)["sent"] == 0
     assert sends == [device]
+
+
+@pytest.mark.parametrize("unsubscribe", [False, True])
+def test_lock_screen_check(accounts, device, monkeypatch, unsubscribe):
+    import httpx
+    from app.services import push
+    from app.store import database
+
+    owner, other = accounts
+    jobs, sends = [], []
+    def schedule(url, *, json, **kwargs):
+        jobs.append(json)
+        return httpx.Response(200, request=httpx.Request("POST", "https://example.invalid"))
+    monkeypatch.setattr(push.httpx, "post", schedule)
+    monkeypatch.setattr(push, "deliver", lambda sub, test: sends.append((sub, test)) or 201)
+    path = "/api/v1/push/"
+    owner.put(path + "device", json=device).raise_for_status()
+    assert other.post(path + "test", json=device).status_code == 409
+    assert owner.post(path + "test", json=device).status_code == 202
+    assert owner.post(path + "test", json=device).status_code == 409
+    assert len(jobs) == 1 and list(jobs[0]) == ["ticket"]
+    delivery = path + "test-delivery"
+    assert owner.post(delivery, json=jobs[0]).status_code == 403
+    def dispatch():
+        return owner.post(delivery, json=jobs[0], headers={"Authorization": "Bearer test-only"}).json()["sent"]
+    assert not dispatch()
+    with database() as db:
+        db.execute("UPDATE push_checks SET due=due-30")
+    if unsubscribe:
+        owner.request("DELETE", path + "device", json=device).raise_for_status()
+        other.put(path + "device", json=device).raise_for_status()
+    assert dispatch() is not unsubscribe
+    assert not dispatch()
+    assert sends == ([] if unsubscribe else [(device, True)])
