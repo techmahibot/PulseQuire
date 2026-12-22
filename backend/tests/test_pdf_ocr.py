@@ -96,3 +96,20 @@ def test_scanned_lipid_table_preserves_labelled_columns():
     assert [(row["value"], row["unit"], row["reference"]) for row in extract_rows(pages)] == [
         ("177", "mg/dL", "<200"), ("49", "mg/dL", ""), ("161", "mg/dL", "<150"),
     ]
+
+
+def test_page_budget_checked_before_text_extraction(monkeypatch):
+    from app.services.pdf_service import MAX_PAGES
+    with pymupdf.open() as doc:
+        for _ in range(MAX_PAGES + 1):
+            doc.new_page()
+        monkeypatch.setattr(pymupdf.Page, "get_text", lambda *a, **kw: pytest.fail("extracted text"))
+        with pytest.raises(ValueError, match="Split the PDF"):
+            extract_pages(doc.tobytes())
+
+
+def test_large_page_is_rejected_without_truncating(monkeypatch):
+    from app.services.pdf_service import MAX_PAGE_TEXT
+    monkeypatch.setattr(pymupdf.Page, "get_text", lambda *a, **kw: "a" * (MAX_PAGE_TEXT + 1))
+    with pytest.raises(ValueError, match="too much text"):
+        extract_pages(NATIVE.read_bytes())

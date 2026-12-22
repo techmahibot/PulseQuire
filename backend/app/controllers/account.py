@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.services.ranges import range_status
 from app.services.food import FoodContext, answer
 from app.services.history import Reading, best_streak, comparison, streak
-from app.services.pdf_service import ReportPage
+from app.services.pdf_service import MAX_PAGES, ReportPage
 from app.store import (add_record, current_user, database, decode, digest, encode,
                        new_session, records, hosted)
 
@@ -223,7 +223,7 @@ def delete_family_member(member_id: int, owner: int = Depends(current_user)):
 class Report(BaseModel):
     title: str = Field(min_length=1, max_length=150, pattern=r"\S")
     collected: date
-    pages: list[ReportPage] = Field(min_length=1)
+    pages: list[ReportPage] = Field(min_length=1, max_length=MAX_PAGES)
     rows: list[Reading] = Field(max_length=500)
     confirmed: bool
     family_id: int | None = Field(default=None, gt=0)

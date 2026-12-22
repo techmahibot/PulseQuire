@@ -3,15 +3,19 @@ from threading import Lock
 from typing import Literal
 
 import pymupdf
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from tesserocr import OEM, PSM, PyTessBaseAPI
 
 from app.services.history import extract_rows
 
 
+MAX_PAGES = 50
+MAX_PAGE_TEXT = 50000
+
+
 class ReportPage(BaseModel):
-    page: int
-    text: str
+    page: int = Field(ge=1)
+    text: str = Field(max_length=MAX_PAGE_TEXT)
     source: Literal["native", "ocr", "unreadable"] = "native"
 
 
@@ -34,8 +38,14 @@ def _recognize(page: pymupdf.Page, engine: PyTessBaseAPI, rotation: int) -> str:
     return engine.GetUTF8Text().strip()
 
 
+def checked_text(text: str) -> str:
+    if len(text) > MAX_PAGE_TEXT:
+        raise ValueError("A page contains too much text. Export a simpler PDF and try again.")
+    return text
+
+
 def _read_scan(pdf_page: pymupdf.Page, result: ReportPage, engine: PyTessBaseAPI, rotation: int) -> None:
-    result.text = _recognize(pdf_page, engine, rotation)
+    result.text = checked_text(_recognize(pdf_page, engine, rotation))
     result.source = "ocr" if result.text else "unreadable"
     if not result.text or extract_rows([result]):
         return
@@ -45,7 +55,7 @@ def _read_scan(pdf_page: pymupdf.Page, result: ReportPage, engine: PyTessBaseAPI
     engine.SetPageSegMode(PSM.SINGLE_BLOCK)
     engine.SetVariable("preserve_interword_spaces", "1")
     try:
-        candidate = ReportPage(page=result.page, text=_recognize(pdf_page, engine, rotation), source="ocr")
+        candidate = ReportPage(page=result.page, text=checked_text(_recognize(pdf_page, engine, rotation)), source="ocr")
     finally:
         engine.SetPageSegMode(PSM.AUTO)
         engine.SetVariable("preserve_interword_spaces", "0")
@@ -58,8 +68,10 @@ def extract_pages(data: bytes, rotation: int = 0) -> list[ReportPage]:
         with _pdf_lock, pymupdf.open(stream=data, filetype="pdf") as document:
             if document.needs_pass:
                 raise ValueError("Choose a PDF without password protection.")
+            if document.page_count > MAX_PAGES:
+                raise ValueError(f"Split the PDF into files of at most {MAX_PAGES} pages.")
             pages = [
-                ReportPage(page=number, text=page.get_text("text", sort=True))
+                ReportPage(page=number, text=checked_text(page.get_text("text", sort=True)))
                 for number, page in enumerate(document, start=1)
             ]
             scanned = [page for page in pages if not page.text.strip()]
