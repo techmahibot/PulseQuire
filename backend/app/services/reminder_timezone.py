@@ -1,9 +1,11 @@
 """Resolve daily wall-clock schedules using the account's IANA time zone."""
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
+import re
+from typing import Annotated
+from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import AfterValidator
-from typing import Annotated
 
 from app.store import decode
 
@@ -11,7 +13,7 @@ DEFAULT_ZONE = "Asia/Kolkata"
 
 
 def validate_zone(value: str) -> str:
-    if len(value) > 80 or value.startswith(("posix/", "right/")):
+    if not re.fullmatch(r"[A-Za-z0-9_+/-]{1,80}", value) or value.startswith(("posix/", "right/")):
         raise ValueError("Choose a valid time zone.")
     try:
         ZoneInfo(value)
@@ -52,9 +54,6 @@ def next_instant(after: float, minute: str, zone: ZoneInfo) -> int:
 
 def calendar_entries(times: list[str], skipped: list[str], now: float, zone: ZoneInfo):
     """Expand one year into UTC dates to make calendar imports portable."""
-    from datetime import timezone
-    from uuid import uuid4
-
     def utc(instant: float) -> str:
         return datetime.fromtimestamp(instant, timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 

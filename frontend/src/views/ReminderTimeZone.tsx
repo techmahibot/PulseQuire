@@ -19,7 +19,13 @@ export function ReminderTimeZone({ zone, save }: { zone: string; save: Save }) {
     return () => window.removeEventListener("focus", detect);
   }, []);
   // Intl may use an older alias, such as Calcutta, for a valid zone.
-  const canonical = (value: string) => new Intl.DateTimeFormat("en", {timeZone: value}).resolvedOptions().timeZone;
+  function canonical(value: string) {
+    try {
+      return new Intl.DateTimeFormat("en", {timeZone: value}).resolvedOptions().timeZone;
+    } catch {
+      return value;
+    }
+  }
   return <section className="medBox stack" aria-label="Reminder time zone">
     <div className="medHeading">
       <strong className="medTime"><Globe2 size={18}/>Reminder time zone</strong>

@@ -44,13 +44,13 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 
 ### Medicine reminders
 
-- Choose **Medicines → Add medicine** and set up to eight distinct daily times in India Standard Time. Log or undo each dose separately. All scheduled doses must be logged for a day to count toward a streak. Past completed days stay intact when editing.
+- Choose **Medicines → Add medicine** and set up to eight distinct daily times in your account’s reminder time zone. New accounts use the browser’s detected time zone. Existing accounts keep India time until you choose **Use [device time zone]** in Medicines. When travelling, visit Medicines to review and accept the detected zone. Switching keeps the scheduled clock times and saved check-in dates. Log or undo each dose separately. All scheduled doses must be logged for a day to count toward a streak. Past completed days stay intact when editing.
 - Enable **Track stock and refill reminders** to enter whole units on hand, a fixed number of units per dose, a low-stock threshold and a reminder time. Logging deducts the recorded quantity down to zero. Undo restores the actual deduction. Check-ins remain available even when the recorded count is zero.
 - **Refill** adds units with a preview of the new total. Use the pencil to correct a count. Low stock shows immediately in Medicines and Overview. When background alerts are enabled, the device gets a private daily reminder at the chosen time while stock is at or below the threshold. A simultaneous dose and refill produce one combined alert.
 - Choose **Install PulseQuire** on the sign-in page or in Profile. On iOS or iPadOS 16.4 and later, use Safari’s Share menu to add the app to your Home Screen and launch it there. See [WebKit’s Home Screen Web Push documentation](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
 - Turn on **Medicines → Background reminders** and allow notifications on each supported device. This also applies if you previously enabled the open-tab reminders. Alerts continue after sign-out. Disable them before sharing a device.
 - The service worker only caches a generic offline page. A network connection is required for account access, check-ins and delivery. Device settings and network delays can suppress alerts.
-- For an independent calendar reminder, choose **Add to calendar**, import the downloaded file once and check the calendar app’s notification settings. Each event repeats daily. Update or delete imported events separately when the schedule changes. Notifications and event titles omit medicine names.
+- For an independent calendar reminder, choose **Add to calendar**, import the downloaded file once and check the calendar app’s notification settings. Each export includes up to one year of daily occurrences in the saved zone. Update or delete imported events separately when the schedule changes. Notifications and event titles omit medicine names.
 - Select a date in the calendar to review logs. The current streak counts consecutive days through today or yesterday. The best streak spans the entire saved history for each medicine. A blank log does not establish whether a medicine was taken.
 
 ## Architecture
@@ -149,7 +149,7 @@ sequenceDiagram
     end
 ```
 
-**What if the queue retries?** The API records a claim for each device and time slot before sending. Two medicines due together share one alert. A daily repair job rebuilds schedules, and expired subscriptions are removed. Delivery still depends on connectivity and device settings.
+**What if the queue retries?** The API records a claim for each device and time slot before sending. Two medicines due together share one alert. A daily repair job rebuilds schedules, and expired subscriptions are removed. On a daylight-saving change, a nonexistent clock time is skipped, and a repeated clock time triggers once. Delivery still depends on connectivity and device settings.
 
 **Where would I scale first?** The dispatcher currently reads schedules for all subscribed accounts to find matching times. As usage grows, I would index a separate next-delivery timestamp and process due devices in batches. This would reduce database reads while keeping medicine details encrypted.
 
@@ -163,14 +163,14 @@ sequenceDiagram
 | **Deterministic range checks** | The API uses decimal arithmetic and the range printed on that report. A missing, ambiguous, or incompatible range yields **Unable to assess**. Comparisons pair measurements by test name and unit. |
 | **Server-side account boundaries** | Account-scoped queries keep reports and medicine logs separate. Passwords use Argon2id, sessions use HTTP-only cookies, and profile, report, and medicine details are encrypted before storage. |
 | **Login cooldown** | Ten failed sign-ins within five minutes pause attempts on that account for the rest of the window. Successful sign-in or password recovery clears the counter. |
-| **Idempotent daily check-ins** | An encrypted daily record tracks each scheduled time. A transaction updates stock and the day’s completion together. Duplicate check-ins do not deduct stock twice. Check-ins use India time. |
+| **Idempotent daily check-ins** | An encrypted daily record tracks each scheduled time. A transaction updates stock and the day’s completion together. Duplicate check-ins do not deduct stock twice. Check-ins use the saved reminder time zone. |
 | **Same-origin deployment** | Next.js and FastAPI share one Vercel URL. After a Git-triggered build returned a 404, I added a deployment guard and a smoke script that checks the homepage, API, sample PDF, and signed-out dashboard response. |
 
 **Food assistant.** The assistant matches common meal questions to saved guidance when Gemini is unavailable. Follow-up requests can retain the topic, meal and dietary preference without forwarding the conversation transcript. [WHO healthy diet guidance](https://www.who.int/news-room/fact-sheets/detail/healthy-diet)
 
 ## Verification and scope
 
-GitHub Actions runs backend tests, lint, notification routing tests, a production build and TypeScript checks on pull requests and pushes to main. The latest local backend run passed **74 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
+GitHub Actions runs backend tests, lint, notification routing tests, a production build and TypeScript checks on pull requests and pushes to main. The latest local backend run passed **78 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
 
 - **Extraction benchmark.** Eight fictional cases score values, units, ranges and source pages separately. [See the benchmark and known failure cases](docs/report-benchmark.md).
 - **PDF support** limits each file to 50 pages and each page to 50,000 characters. Extraction covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled semicolon, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Recognized headers may reorder columns or include method and flag fields. Sideways scans get automatic retries when no rows are found, with manual rotation available. Other layouts can be reviewed and entered manually.
@@ -233,7 +233,7 @@ From the repository root, run `sh scripts/check-deployment.sh https://pulsequire
 
 Run `node --test scripts/medicine-worker.test.cjs` to check notification tap routing locally with simulated app windows.
 
-With Google Chrome installed, run this optional check from the repository root. It creates a temporary production account, enables push in an isolated Chrome profile and schedules a fictional reminder in India time. It also requests a one-time test alert. It closes the site tab, waits until 40 seconds after the scheduled minute, then checks that both notifications have distinct titles and private messages. Allow about three minutes and let it finish so it can delete the test account.
+With Google Chrome installed, run this optional check from the repository root. It creates a temporary production account, enables push in an isolated Chrome profile and schedules a fictional reminder in New York time. It also requests a one-time test alert. It closes the site tab, waits until 40 seconds after the scheduled minute, then checks that both notifications have distinct titles and private messages. Allow about three minutes and let it finish so it can delete the test account.
 
 ```sh
 check_dir=$(mktemp -d)

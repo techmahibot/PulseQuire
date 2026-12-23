@@ -5,9 +5,10 @@ const { randomUUID } = require("node:crypto");
 
 async function check() {
   const refill = process.argv.includes("--refill");
+  const zone = "America/New_York";
   const base = "https://pulsequire.vercel.app";
   const context = await chromium.launchPersistentContext("", {
-    channel: "chrome", headless: true, ignoreDefaultArgs: ["--disable-background-networking"],
+    timezoneId: zone, channel: "chrome", headless: true, ignoreDefaultArgs: ["--disable-background-networking"],
   });
   const api = context.request;
   const password = randomUUID();
@@ -18,12 +19,13 @@ async function check() {
   }
   let created = false;
   try {
-    await post("signup", { name: "Reminder QA", email: randomUUID() + "@example.invalid", password });
+    await post("signup", { name: "Reminder QA", email: randomUUID() + "@example.invalid", password, reminder_timezone: zone });
     created = true;
     await context.grantPermissions(["notifications"], { origin: base });
     const page = await context.newPage();
     await page.goto(base);
     await page.getByRole("button", { name: "Medicines", exact: true }).click();
+    await page.getByRole("region", {name: "Reminder time zone"}).getByText("America/New York").waitFor();
     const toggle = page.getByRole("switch", { name: "Background reminders" });
     await toggle.click();
     await page.locator('.reminderSettings [role="status"]').waitFor({ timeout: 75000 });
@@ -35,7 +37,7 @@ async function check() {
     assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
     const due = Math.ceil((Date.now() + 45000) / 60000) * 60000;
     const time = new Date(due).toLocaleTimeString("en-GB", {
-      timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
     });
     const times = refill ? [time, time === "13:00" ? "14:00" : "13:00"].sort() : [time];
     const medicine = await post("medicines", {
@@ -45,8 +47,8 @@ async function check() {
     if (refill) {
       // Logging the dose crosses the threshold. Only the refill should still fire.
       const day = (await (await api.get(base + "/api/v1/home")).json()).today;
-      assert.equal(day, new Date(due).toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }),
-        "Run the refill check again after midnight IST.");
+      assert.equal(day, new Date(due).toLocaleDateString("sv-SE", { timeZone: zone }),
+        "Run the refill check again after local midnight.");
       const logged = await api.put(base + "/api/v1/medicines/" + medicine.id, {
         data: { day, time, taken: true },
       });
@@ -54,7 +56,7 @@ async function check() {
     }
     assert.equal(medicine.scheduled, true);
     await page.close();
-    console.log("Site closed. Waiting for", time, "IST");
+    console.log("Site closed. Waiting for", time, zone);
     await new Promise(resolve => setTimeout(resolve, due + 40000 - Date.now()));
     const reopened = await context.newPage();
     await reopened.goto(base);
