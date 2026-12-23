@@ -22,7 +22,7 @@ export function MedicineCalendar({ medicines, today }: { medicines:Medicine[]; t
   }
   const earliest = list.map(m => m.started || m.days[0] || today).sort()[0];
   const count = new Date(Date.UTC(month.getUTCFullYear(),month.getUTCMonth()+1,0)).getUTCDate();
-  const scheduled = (day:string) => list.filter(m => !m.started || m.started <= day);
+  const scheduled = (day:string) => list.filter(m => day === today || !m.started || m.started <= day || m.checks[day] || m.days.includes(day));
   const visible = scheduled(selected);
   return <section className="medBox medCalendar" id="medicine-calendar" tabIndex={-1} aria-label="Check-in calendar">
     <h2>Check-in calendar</h2>

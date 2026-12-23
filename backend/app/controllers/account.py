@@ -1,13 +1,13 @@
 import secrets
 import time
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 import httpx
 from app.services import push, medicines as dosing
 from app.services.medicines import Clock, Medicine
+from app.services.reminder_timezone import TimeZone, calendar_entries, owner_zone, profile_zone
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -22,8 +22,9 @@ router = APIRouter(prefix="/api/v1")
 hasher = PasswordHasher()
 
 
-def today():
-    return datetime.now(ZoneInfo("Asia/Kolkata")).date()
+def today(owner):
+    with database() as db:
+        return datetime.now(owner_zone(db, owner)).date()
 
 
 class Credentials(BaseModel):
@@ -38,13 +39,17 @@ class Profile(BaseModel):
 
 
 class Registration(Credentials):
+    reminder_timezone: TimeZone | None = None
     name: str = Field(min_length=1, max_length=80, pattern=r"\S")
 
 
 @router.post("/signup")
 def signup(data: Registration, request: Request, response: Response):
     email = data.email.casefold()
-    profile = encode(dict(email=email, name=data.name.strip(), birthday=None))
+    profile = dict(email=email, name=data.name.strip(), birthday=None)
+    if data.reminder_timezone:
+        profile["reminder_timezone"] = data.reminder_timezone
+    profile = encode(profile)
     password = hasher.hash(data.password)
     with database() as db:
         row = db.execute("INSERT INTO users(email,password,profile) VALUES(?,?,?) "
@@ -161,17 +166,31 @@ def logout(request: Request, response: Response):
 
 @router.put("/profile")
 def edit_profile(data: Profile, owner: int = Depends(current_user)):
-    if data.birthday and data.birthday > today():
+    if data.birthday and data.birthday > today(owner):
         raise HTTPException(422, "Choose a birth date in the past.")
     with database() as db:
+        lock_account(db, "id", owner)
         profile = decode(db.execute("SELECT profile FROM users WHERE id=?", (owner,)).fetchone()["profile"])
         profile.update(data.model_dump(mode="json"))
         db.execute("UPDATE users SET profile=? WHERE id=?", (encode(profile), owner))
     return {"ok": True}
 
 
+class ReminderTimeZone(BaseModel):
+    reminder_timezone: TimeZone
+
+
+@router.put("/profile/reminder-timezone")
+def set_reminder_timezone(data: ReminderTimeZone, owner: int = Depends(current_user)):
+    with database() as db:
+        lock_account(db, "id", owner)
+        profile = decode(db.execute("SELECT profile FROM users WHERE id=?", (owner,)).fetchone()["profile"])
+        profile["reminder_timezone"] = data.reminder_timezone
+        db.execute("UPDATE users SET profile=? WHERE id=?", (encode(profile), owner))
+    return {"ok": True, "scheduled": schedule_reminder(owner)}
+
+
 def account_snapshot(owner: int):
-    day = today()
     with database() as db:
         # The hosted connection starts its transaction on the first query.
         if hosted:
@@ -182,6 +201,8 @@ def account_snapshot(owner: int):
         if not user:
             raise HTTPException(401, "Sign in to continue.")
         profile = decode(user["profile"])
+        zone = profile_zone(profile)
+        day = datetime.now(zone).date()
         verified = db.execute("SELECT owner FROM verified_emails WHERE owner=?", (owner,)).fetchone() is not None
         reports = records(db, owner, "reports")
         for report in reports:
@@ -195,7 +216,7 @@ def account_snapshot(owner: int):
             med["days"] = sorted(days)
             dosing.history(db, med, day.isoformat())
             med["best_streak"] = best_streak(med["days"])
-    return dict(profile, email_verified=verified, id=owner, today=day, medicines=medicines, family=family,
+    return dict({**profile, "reminder_timezone": zone.key}, email_verified=verified, id=owner, today=day, medicines=medicines, family=family,
                 reports=sorted(reports, key=lambda report: report["date"], reverse=True))
 
 
@@ -253,7 +274,7 @@ class Report(BaseModel):
 
 @router.post("/reports")
 def save_report(data: Report, owner: int = Depends(current_user)):
-    if not data.confirmed or data.collected > today():
+    if not data.confirmed or data.collected > today(owner):
         raise HTTPException(422, "Review the values and check the report date.")
     if len({r.name.casefold() for r in data.rows}) != len(data.rows):
         raise HTTPException(422, "Give each test a distinct name.")
@@ -286,10 +307,9 @@ def compare(first: int, second: int, owner: int = Depends(current_user)):
     return dict(older=older["id"], newer=newer["id"], changes=comparison(older, newer))
 
 
-def schedule_reminder(owner, med):
+def schedule_reminder(owner):
     try:
-        active = set(push.times(owner))
-        push.schedule([minute for minute in dosing.reminders(med) if minute in active])
+        push.schedule(push.times(owner))
     except httpx.HTTPError:
         return False
     return True
@@ -297,8 +317,28 @@ def schedule_reminder(owner, med):
 
 @router.post("/medicines")
 def add_medicine(data: Medicine, owner: int = Depends(current_user)):
-    record_id = add_record(owner, "medicines", dict(data.model_dump(), started=today().isoformat()))
-    return {"id": record_id, "scheduled": schedule_reminder(owner, data.model_dump())}
+    with database() as db:
+        lock_account(db, "id", owner)
+        started = datetime.now(owner_zone(db, owner)).date().isoformat()
+        record_id = db.execute("INSERT INTO records(owner,kind,payload) VALUES(?,?,?) RETURNING id",
+                               (owner, "medicines", encode(dict(data.model_dump(), started=started)))).fetchone()["id"]
+    return {"id": record_id, "scheduled": schedule_reminder(owner)}
+
+
+@router.get("/medicines/{record_id}/calendar")
+def medicine_calendar(record_id: int, owner: int = Depends(current_user)):
+    with database() as db:
+        row = db.execute("SELECT payload FROM records WHERE owner=? AND id=? AND kind='medicines'",
+                         (owner, record_id)).fetchone()
+        if not row:
+            raise HTTPException(404, "Medicine unavailable.")
+        med = decode(row["payload"])
+        zone = owner_zone(db, owner)
+        now = time.time()
+        day = datetime.fromtimestamp(now, zone).date().isoformat()
+        logged = dosing.daily(db, record_id, day, med)
+    return Response(calendar_entries(dosing.slots(med), list(logged), now, zone), media_type="text/calendar",
+                    headers={"Content-Disposition": 'attachment; filename="pulsequire-daily.ics"'})
 
 
 class CheckIn(BaseModel):
@@ -310,8 +350,10 @@ class CheckIn(BaseModel):
 @router.put("/medicines/{record_id}")
 def log(record_id: int, data: CheckIn, owner: int = Depends(current_user)):
     with database() as db:
+        if hosted:
+            lock_account(db, "id", owner)
         med = dosing.locked_medicine(db, owner, record_id)
-        if data.day != today():
+        if data.day != datetime.now(owner_zone(db, owner)).date():
             raise HTTPException(409, "The date changed. Refresh to log today.")
         times = dosing.slots(med)
         minute = data.time or (times[0] if len(times) == 1 else None)
@@ -346,8 +388,10 @@ def food(data: Question, owner: int = Depends(current_user)):
 @router.patch("/medicines/{record_id}")
 def edit_medicine(record_id: int, data: Medicine, owner: int = Depends(current_user)):
     with database() as db:
+        if hosted:
+            lock_account(db, "id", owner)
         med = dosing.locked_medicine(db, owner, record_id)
-        day = today().isoformat()
+        day = datetime.now(owner_zone(db, owner)).date().isoformat()
         taken = dosing.daily(db, record_id, day, med)
         if taken and len(dosing.slots(med)) == len(data.times) == 1:
             taken = {data.time: next(iter(taken.values()))}
@@ -364,7 +408,7 @@ def edit_medicine(record_id: int, data: Medicine, owner: int = Depends(current_u
         med.update(changes)
         dosing.update(db, record_id, med)
         dosing.save_day(db, record_id, day, med, taken)
-    return {"ok": True, "scheduled": schedule_reminder(owner, med)}
+    return {"ok": True, "scheduled": schedule_reminder(owner)}
 
 class Refill(BaseModel):
     amount: int = Field(gt=0, le=1000000, strict=True)

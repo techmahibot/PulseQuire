@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { PackagePlus, Plus, X } from "lucide-react";
+import { zoneLabel } from "./ReminderTimeZone";
 import type { Medicine, Save } from "./client";
 
-export function ScheduleForm({medicine, save, close}: {medicine?: Medicine; save:Save; close:()=>void}) {
+export function ScheduleForm({medicine, save, close, zone}: {zone:string; medicine?: Medicine; save:Save; close:()=>void}) {
   const inv = medicine?.inventory;
   const [track,setTrack] = useState(!!inv);
   const [times,setTimes] = useState(medicine?.times ?? [""]);
@@ -24,7 +25,7 @@ export function ScheduleForm({medicine, save, close}: {medicine?: Medicine; save
       <label>Medicine name<input name="name" defaultValue={medicine?.name} required maxLength={80} placeholder="As prescribed"/></label>
       <label>Note (optional)<input name="note" maxLength={100} defaultValue={medicine?.note} placeholder="Prescription instructions"/></label>
     </div>
-    <div className="medHeading"><strong>Daily doses · IST</strong>
+    <div className="medHeading"><strong>Daily doses · {zoneLabel(zone)}</strong>
       <button type="button" className="dashLink" disabled={times.length>=8} onClick={()=>setTimes([...times,""])}><Plus size={16}/>Add time</button>
     </div>
     <p>Add up to eight times. Each time has its own check-in.</p>
@@ -42,7 +43,7 @@ export function ScheduleForm({medicine, save, close}: {medicine?: Medicine; save
         <label>Units on hand<input name="stock" type="number" min={0} max={1000000} required defaultValue={inv?.stock}/></label>
         <label>Units per dose<input name="units" type="number" min={1} max={1000} required defaultValue={inv?.units ?? 1}/></label>
         <label>Alert at or below<input name="threshold" type="number" min={0} max={1000000} required defaultValue={inv?.threshold ?? 5}/></label>
-        <label>Refill reminder (IST)<input name="refill_time" type="time" required defaultValue={inv?.refill_time ?? "09:00"}/></label>
+        <label>Refill reminder time<input name="refill_time" type="time" required defaultValue={inv?.refill_time ?? "09:00"}/></label>
       </div>
       <p>Low stock appears here immediately. Turn on background reminders for a daily alert until you refill.</p>
     </div>}
@@ -66,7 +67,7 @@ export function Stock({med, save}:{med:Medicine;save:Save}) {
     </div>
     <p>{doses} full {doses===1?"dose":"doses"} left · {inv.units} per dose</p>
     {inv.stock < inv.units && <p>Less than one full dose recorded. Check your count and update it with the edit button.</p>}
-    <p>Alert at {inv.threshold} or fewer · {inv.refill_time} IST</p>
+    <p>Alert at {inv.threshold} or fewer · {inv.refill_time}</p>
     {open && <form className="stack" onSubmit={async e=>{
       e.preventDefault();
       if (await save("medicines/"+med.id+"/refill",{amount:Number(amount), expected_stock:inv.stock})) {

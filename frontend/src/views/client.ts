@@ -11,7 +11,7 @@ export type Medicine = {
   checks:Record<string, {times:string[]; logged:string[]}>;
   id: number; name: string; time: string; note: string; days: string[]; started: string; streak: number; best_streak: number };
 export type Account = {
-  name: string; id: number; email: string; email_verified: boolean; birthday: string | null; today: string;
+  name: string; id: number; email: string; reminder_timezone: string; email_verified: boolean; birthday: string | null; today: string;
   reports: Report[]; medicines: Medicine[]; family: FamilyMember[];
 };
 export type Save = (path: string, data: object, method?: string) => Promise<boolean | void>;
@@ -59,4 +59,17 @@ export async function downloadVisit(report: Report, notes: object) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+export async function downloadMedicineCalendar(id: number) {
+  const response = await send("medicines/" + id + "/calendar");
+  if (!response.headers.get("content-type")?.startsWith("text/calendar")) {
+    throw new Error("Calendar download unavailable. Try again.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "pulsequire-daily.ics";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

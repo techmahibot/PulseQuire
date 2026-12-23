@@ -9,15 +9,10 @@ async function schedule(request:Request) {
     await enqueueCheck(ticket);
     return Response.json({scheduled:1});
   }
-  if (!Array.isArray(slots) || !slots.every(s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s))) {
+  if (!Array.isArray(slots) || !slots.every(instant => Number.isSafeInteger(instant) && instant > 0 && instant < 4102444800)) {
     return new Response(null,{status:400});
   }
-  const now = new Date();
-  const today = now.toLocaleDateString("sv-SE", {timeZone:"Asia/Kolkata"});
-  for (const slot of slots) {
-    const instant = Date.parse(today + "T" + slot + ":00+05:30") / 1000;
-    await enqueue(instant + (instant*1000 < now.getTime() ? 86400 : 0));
-  }
+  for (const instant of slots) await enqueue(instant);
   return Response.json({scheduled:slots.length});
 }
 

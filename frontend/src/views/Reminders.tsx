@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Bell, BellRing, X } from "lucide-react";
-import { request, type Account, type Medicine } from "./client";
+import { request, type Account } from "./client";
 
-const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
 
 export function ReminderSettings({id}: {id: number}) {
   const [enabled, setEnabled] = useState(false);
@@ -125,43 +125,21 @@ export function ReminderBanner({user, open}: {user:Account; open:()=>void}) {
   const refill = user.medicines.some(({inventory:i}) => i && i.stock <= i.threshold && i.refill_time === minute);
   const slot = user.today + "/" + minute;
   useEffect(() => {
+    const clock = new Intl.DateTimeFormat("en-GB", {timeZone:user.reminder_timezone, hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
     function tick() {
       const now = new Date();
-      setMinute(now.toLocaleDateString("sv-SE", {timeZone:"Asia/Kolkata"}) === user.today ? clock.format(now) : "");
+      setMinute(now.toLocaleDateString("sv-SE", {timeZone:user.reminder_timezone}) === user.today ? clock.format(now) : "");
     }
     tick();
     const timer = window.setInterval(tick, 15000);
     window.addEventListener("focus", tick);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", tick); };
-  }, [user.today]);
+  }, [user.today, user.reminder_timezone]);
 
   if ((!due && !refill) || dismissed === slot) return null;
   return <div className="medicineNotice" role="status"><BellRing size={20}/>
-    <strong>{minute} IST · {refill ? (due ? "Check-in and refill" : "Refill reminder") : "Medicine check-in"}</strong>
+    <strong>{minute} · {refill ? (due ? "Check-in and refill" : "Refill reminder") : "Medicine check-in"}</strong>
     <button onClick={open}>View schedule</button>
     <button aria-label="Dismiss reminder" onClick={() => dismiss(slot)}><X size={16}/></button>
   </div>;
-}
-
-export function downloadReminder(medicine: Medicine, today: string) {
-  const now = new Date();
-  const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").slice(0,15) + "Z";
-  const lines = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PulseQuire//Daily reminder//EN",
-    ...medicine.times.flatMap(time => {
-      const start = new Date(today + "T" + time + ":00+05:30");
-      if (start <= now || medicine.logged.includes(time)) start.setUTCDate(start.getUTCDate() + 1);
-      return [
-        "BEGIN:VEVENT", "UID:" + crypto.randomUUID() + "@pulsequire", "DTSTAMP:" + utc(now),
-        "DTSTART:" + utc(start), "DURATION:PT5M", "RRULE:FREQ=DAILY", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
-        "SUMMARY:PulseQuire check-in", "BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
-        "DESCRIPTION:Review your PulseQuire schedule", "END:VALARM", "END:VEVENT",
-      ];
-    }), "END:VCALENDAR", "",
-  ];
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type:"text/calendar;charset=utf-8"}));
-  link.download = "pulsequire-daily.ics";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
