@@ -3,6 +3,7 @@ import {
   ArrowDownUp, CalendarDays, ChartLine, Check, ChevronRight, FileText, Pill, Users, Upload,
 } from "lucide-react";
 import { ReportSnapshot } from "./ReportSnapshot";
+import { zoneLabel } from "./ReminderTimeZone";
 import type { Account, Save } from "./client";
 import type { Screen } from "./Workspace";
 
@@ -79,7 +80,7 @@ export function Dashboard({ user, go, openReport, openSamples, save }: {
             {medicineList.slice(0, 4).map(medicine => {
               const checked = medicine.checked;
               return <li className="quickMedicine" key={medicine.id+medicine.time}>
-                <div><strong>{medicine.name}</strong><small>{clock.format(new Date(user.today + "T" + medicine.time + ":00Z"))} IST{medicine.streak > 0 && " · " + medicine.streak + " day streak"}</small></div>
+                <div><strong>{medicine.name}</strong><small>{clock.format(new Date(user.today + "T" + medicine.time + ":00Z"))} · {zoneLabel(user.reminder_timezone)}{medicine.streak > 0 && " · " + medicine.streak + " day streak"}</small></div>
                 <button className={checked ? "checkIn isTaken" : "checkIn"} aria-pressed={checked}
                   aria-label={(checked ? "Undo " : "Log ") + medicine.name + " at " + medicine.time}
                   onClick={() => { void save("medicines/" + medicine.id, { day: user.today, time: medicine.time, taken: !checked }, "PUT"); }}>

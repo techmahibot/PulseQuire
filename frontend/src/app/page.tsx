@@ -14,6 +14,7 @@ import { ReportLibrary } from "../views/ReportLibrary";
 import { Compare } from "../views/Compare";
 import { Food } from "../views/Food";
 import { Medicines } from "../views/Medicines";
+import { deviceTimeZone } from "../views/ReminderTimeZone";
 import { ReminderBanner } from "../views/Reminders";
 import { Profile } from "../views/Wellness";
 
@@ -64,7 +65,7 @@ function Auth({ refresh, emailAvailable }: { refresh: () => Promise<void>; email
         setNotice("Password updated. Sign in with your new password.");
         return;
       }
-      await request(mode, fields);
+      await request(mode, signup ? { ...fields, reminder_timezone: deviceTimeZone() } : fields);
       syncTabs();
       await refresh();
     } catch (cause) {
@@ -187,11 +188,16 @@ export default function Home() {
 
   useEffect(() => {
     if (!user) return;
-    const timer = setInterval(() => {
-      const date = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
+    const check = () => {
+      const date = new Date().toLocaleDateString("sv-SE", { timeZone: user.reminder_timezone });
       if (user.today !== date) request<Account>("home").then(setUser).catch(() => setError("Refresh to update today’s date."));
-    }, 30000);
-    return () => clearInterval(timer);
+    };
+    const timer = setInterval(check, 30000);
+    window.addEventListener("focus", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
   }, [user]);
 
   // Verification often finishes in another tab. Keep unsaved profile edits intact.
@@ -228,7 +234,12 @@ export default function Home() {
       const result = await request<{id?: number; scheduled?: boolean}>(path, data, method);
       if (path === "logout" || path === "account") { syncTabs(); return clear(); }
       await refresh();
-      if (path === "reports") {
+      if (path === "profile/reminder-timezone") {
+        syncTabs();
+        setFeedback(result.scheduled === false
+          ? "Time zone saved. Background scheduling will retry on its next daily check."
+          : "Reminder time zone updated.");
+      } else if (path === "reports") {
         navigate("Reports");
         setFocusedReport(result.id);
         setFeedback("Report saved to your library.");
