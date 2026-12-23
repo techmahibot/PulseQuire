@@ -48,3 +48,32 @@ def next_instant(after: float, minute: str, zone: ZoneInfo) -> int:
         if instant is not None and instant > after:
             return instant
         day += timedelta(days=1)
+
+
+def calendar_entries(times: list[str], skipped: list[str], now: float, zone: ZoneInfo):
+    """Expand one year into UTC dates to make calendar imports portable."""
+    from datetime import timezone
+    from uuid import uuid4
+
+    def utc(instant: float) -> str:
+        return datetime.fromtimestamp(instant, timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+    day = datetime.fromtimestamp(now, zone).date()
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PulseQuire//Daily reminder//EN"]
+    for minute in times:
+        dates = []
+        for offset in range(366):
+            if offset == 0 and minute in skipped:
+                continue
+            instant = wall_instant(day + timedelta(days=offset), minute, zone)
+            if instant is not None and instant > now:
+                dates.append(utc(instant))
+        if not dates:
+            continue
+        lines.extend(["BEGIN:VEVENT", f"UID:{uuid4()}@pulsequire", f"DTSTAMP:{utc(now)}",
+                      f"DTSTART:{dates[0]}", "DURATION:PT5M", "CLASS:PRIVATE", "TRANSP:TRANSPARENT",
+                      "SUMMARY:PulseQuire check-in"])
+        lines.extend("RDATE:" + value for value in dates[1:])
+        lines.extend(["BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
+                      "DESCRIPTION:Review your PulseQuire schedule", "END:VALARM", "END:VEVENT"])
+    return "\r\n".join([*lines, "END:VCALENDAR", ""])

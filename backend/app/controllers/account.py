@@ -7,7 +7,7 @@ from argon2.exceptions import VerifyMismatchError
 import httpx
 from app.services import push, medicines as dosing
 from app.services.medicines import Clock, Medicine
-from app.services.reminder_timezone import TimeZone, owner_zone, profile_zone
+from app.services.reminder_timezone import TimeZone, calendar_entries, owner_zone, profile_zone
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -323,6 +323,22 @@ def add_medicine(data: Medicine, owner: int = Depends(current_user)):
         record_id = db.execute("INSERT INTO records(owner,kind,payload) VALUES(?,?,?) RETURNING id",
                                (owner, "medicines", encode(dict(data.model_dump(), started=started)))).fetchone()["id"]
     return {"id": record_id, "scheduled": schedule_reminder(owner)}
+
+
+@router.get("/medicines/{record_id}/calendar")
+def medicine_calendar(record_id: int, owner: int = Depends(current_user)):
+    with database() as db:
+        row = db.execute("SELECT payload FROM records WHERE owner=? AND id=? AND kind='medicines'",
+                         (owner, record_id)).fetchone()
+        if not row:
+            raise HTTPException(404, "Medicine unavailable.")
+        med = decode(row["payload"])
+        zone = owner_zone(db, owner)
+        now = time.time()
+        day = datetime.fromtimestamp(now, zone).date().isoformat()
+        logged = dosing.daily(db, record_id, day, med)
+    return Response(calendar_entries(dosing.slots(med), list(logged), now, zone), media_type="text/calendar",
+                    headers={"Content-Disposition": 'attachment; filename="pulsequire-daily.ics"'})
 
 
 class CheckIn(BaseModel):
