@@ -527,3 +527,28 @@ def test_daily_refill_and_dose_push(accounts, device, monkeypatch, logged, stock
     for _ in range(2):
         assert push.dispatch(int(now.timestamp()))["active"]
     assert sent == expected
+
+
+def test_timezone_reschedule_keeps_old_checkins_and_targets_current_zone(accounts, device, monkeypatch):
+    from datetime import datetime, timezone
+    from app.services import push
+
+    owner, other = accounts
+    assert owner.get("/api/v1/home").json()["reminder_timezone"] == "Asia/Kolkata"
+    owner.put("/api/v1/push/device", json=device).raise_for_status()
+    medicine = owner.post("/api/v1/medicines", json={"name": "Sample", "time": "08:00", "note": ""}).json()["id"]
+    existing_day = owner.get("/api/v1/home").json()["today"]
+    owner.put(f"/api/v1/medicines/{medicine}", json={"day": existing_day, "taken": True}).raise_for_status()
+    assert owner.put("/api/v1/profile/reminder-timezone", json={"reminder_timezone": "../invalid"}).status_code == 422
+    owner.put("/api/v1/profile/reminder-timezone", json={"reminder_timezone": "America/New_York"}).raise_for_status()
+    assert owner.get("/api/v1/home").json()["medicines"][0]["days"] == [existing_day]
+    assert other.get("/api/v1/home").json()["reminder_timezone"] == "Asia/Kolkata"
+
+    sent = []
+    monkeypatch.setattr(push, "deliver", lambda sub: sent.append(sub) or 201)
+    old, new = [int(datetime(2026, 3, 8, hour, minute, tzinfo=timezone.utc).timestamp())
+                for hour, minute in [(2, 30), (12, 0)]]
+    for instant, expected in [(old, 0), (new, 1), (new, 0)]:
+        monkeypatch.setattr(push, "time", lambda: instant)
+        assert push.dispatch(instant)["sent"] == expected
+    assert len(sent) == 1

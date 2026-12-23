@@ -334,6 +334,8 @@ class CheckIn(BaseModel):
 @router.put("/medicines/{record_id}")
 def log(record_id: int, data: CheckIn, owner: int = Depends(current_user)):
     with database() as db:
+        if hosted:
+            lock_account(db, "id", owner)
         med = dosing.locked_medicine(db, owner, record_id)
         if data.day != datetime.now(owner_zone(db, owner)).date():
             raise HTTPException(409, "The date changed. Refresh to log today.")
@@ -370,6 +372,8 @@ def food(data: Question, owner: int = Depends(current_user)):
 @router.patch("/medicines/{record_id}")
 def edit_medicine(record_id: int, data: Medicine, owner: int = Depends(current_user)):
     with database() as db:
+        if hosted:
+            lock_account(db, "id", owner)
         med = dosing.locked_medicine(db, owner, record_id)
         day = datetime.now(owner_zone(db, owner)).date().isoformat()
         taken = dosing.daily(db, record_id, day, med)

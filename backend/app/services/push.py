@@ -123,8 +123,8 @@ def dispatch(instant: int):
         with database() as db:
             old_format = datetime.fromtimestamp(instant, profile_zone({})).strftime("%Y-%m-%d/%H:%M")
             claim = db.execute("""UPDATE push_devices SET last_slot=? WHERE endpoint_hash=? AND owner=?
-                AND (last_slot IS NULL OR (last_slot NOT LIKE '%/%' AND last_slot<?)
-                    OR (last_slot LIKE '%/%' AND last_slot<?)) RETURNING subscription""",
+                AND (last_slot IS NULL OR (substr(last_slot,11,1)<>'/' AND last_slot<?)
+                    OR (substr(last_slot,11,1)='/' AND last_slot<?)) RETURNING subscription""",
                 (slot, key, owner, slot, old_format)).fetchone()
         if not claim:
             continue
