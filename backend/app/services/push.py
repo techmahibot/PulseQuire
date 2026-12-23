@@ -1,8 +1,8 @@
-"""One private reminder per subscribed device and scheduled India-time minute."""
+"""One private reminder per subscribed device and scheduled instant."""
 import base64
 import os
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from datetime import datetime, timezone
+from time import time
 
 import httpx
 import requests
@@ -14,7 +14,7 @@ from pywebpush import WebPushException, webpush
 from app.store import database, decode
 from app.services.medicines import reminders, slots
 
-IST = ZoneInfo("Asia/Kolkata")
+from app.services.reminder_timezone import next_instant, profile_zone, wall_instant
 
 
 class Keys(BaseModel):
@@ -47,13 +47,19 @@ def config():
     return os.environ["MEDIBRIDGE_WEB_ORIGIN"].rstrip("/")
 
 
-def times(owner=None):
+def schedules(db, owner=None):
+    query = """SELECT r.id,r.owner,r.payload,u.profile FROM records r
+        JOIN users u ON u.id=r.owner
+        WHERE r.kind='medicines' AND r.owner IN (SELECT owner FROM push_devices)"""
+    return db.execute(query, ()) if owner is None else db.execute(query + " AND r.owner=?", (owner,))
+
+
+def times(owner=None, *, after=None):
+    after = time() if after is None else after
     with database() as db:
-        query = "SELECT payload FROM records WHERE kind='medicines' AND owner IN (SELECT owner FROM push_devices)"
-        if owner is not None:
-            query += " AND owner=?"
-        rows = db.execute(query, (owner,) if owner is not None else ()).fetchall()
-    return sorted({t for row in rows for t in reminders(decode(row["payload"]))})
+        wall_times = {(profile_zone(decode(row["profile"])), minute)
+                      for row in schedules(db, owner) for minute in reminders(decode(row["payload"]))}
+    return sorted({next_instant(after, minute, zone) for zone, minute in wall_times})
 
 
 def schedule(slots):
@@ -78,33 +84,34 @@ def deliver(subscription, *, test=False, message="check-in"):
 
 
 def dispatch(instant: int):
-    now = datetime.now(IST)
-    age = now.timestamp() - instant
+    age = time() - instant
     if age < -1 or age > 300:
-        return {"active": False, "sent": 0}
-    scheduled = datetime.fromtimestamp(instant, IST)
-    day, minute = scheduled.date().isoformat(), scheduled.strftime("%H:%M")
-    slot = day + "/" + minute
-    active = set()
+        return {"active": False, "sent": 0, "next": []}
+    # Sort claims by the actual instant, even when an account moves to a new zone.
+    slot = datetime.fromtimestamp(instant, timezone.utc).isoformat()
+    upcoming = set()
     due = set()
     refills = set()
     with database() as db:
-        rows = db.execute("""SELECT r.owner,r.payload,l.day,c.payload AS checks FROM records r
-            LEFT JOIN logs l ON l.medicine=r.id AND l.day=?
-            LEFT JOIN dose_checks c ON c.medicine=r.id AND c.day=?
-            WHERE r.kind='medicines' AND r.owner IN (SELECT owner FROM push_devices)""", (day, day)).fetchall()
-        for row in rows:
+        for row in schedules(db):
             med = decode(row["payload"])
             owner = row["owner"]
+            zone = profile_zone(decode(row["profile"]))
+            local = datetime.fromtimestamp(instant, zone)
+            day, minute = local.date(), local.strftime("%H:%M")
+            if minute not in reminders(med) or wall_instant(day, minute, zone) != instant:
+                continue
+            upcoming.add(next_instant(instant, minute, zone))
             if minute in slots(med):
-                active.add(owner)
-                if not row["day"] and not (row["checks"] and minute in decode(row["checks"])["taken"]):
+                completed = db.execute("SELECT day FROM logs WHERE medicine=? AND day=?",
+                                       (row["id"], day.isoformat())).fetchone()
+                checks = db.execute("SELECT payload FROM dose_checks WHERE medicine=? AND day=?",
+                                    (row["id"], day.isoformat())).fetchone()
+                if not completed and not (checks and minute in decode(checks["payload"])["taken"]):
                     due.add(owner)
             inv = med.get("inventory")
-            if inv and inv["refill_time"] == minute:
-                active.add(owner)
-                if inv["stock"] <= inv["threshold"]:
-                    refills.add(owner)
+            if inv and inv["refill_time"] == minute and inv["stock"] <= inv["threshold"]:
+                refills.add(owner)
         recipients = due | refills
         devices = db.execute("SELECT endpoint_hash,owner FROM push_devices").fetchall() if recipients else []
     sent = 0
@@ -114,8 +121,11 @@ def dispatch(instant: int):
         if owner not in recipients:
             continue
         with database() as db:
+            old_format = datetime.fromtimestamp(instant, profile_zone({})).strftime("%Y-%m-%d/%H:%M")
             claim = db.execute("""UPDATE push_devices SET last_slot=? WHERE endpoint_hash=? AND owner=?
-                AND (last_slot IS NULL OR last_slot<?) RETURNING subscription""", (slot, key, owner, slot)).fetchone()
+                AND (last_slot IS NULL OR (last_slot NOT LIKE '%/%' AND last_slot<?)
+                    OR (last_slot LIKE '%/%' AND last_slot<?)) RETURNING subscription""",
+                (slot, key, owner, slot, old_format)).fetchone()
         if not claim:
             continue
         sub = decode(claim["subscription"])
@@ -135,4 +145,4 @@ def dispatch(instant: int):
             retry = True
     if retry:
         raise HTTPException(503, "Push provider unavailable.")
-    return {"active": bool(active), "sent": sent}
+    return {"active": bool(upcoming), "sent": sent, "next": sorted(upcoming)}

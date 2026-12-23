@@ -363,7 +363,9 @@ def test_push_devices_are_scoped_and_restricted(accounts, device):
 def test_dispatch_deduplicates_and_checks_current_logs(accounts, device, monkeypatch):
     from app.services import push
     owner, _ = accounts
-    now = push.datetime.now(push.IST)
+    from app.services.reminder_timezone import profile_zone, next_instant
+    zone = profile_zone({})
+    now = push.datetime.now(zone).replace(second=0, microsecond=0)
     owner.put("/api/v1/push/device", json=device).raise_for_status()
     med = owner.post("/api/v1/medicines", json={"time": now.strftime("%H:%M"), "name": "Sample", "note": ""}).json()["id"]
     job = int(now.timestamp())
@@ -509,13 +511,15 @@ def test_daily_refill_and_dose_push(accounts, device, monkeypatch, logged, stock
     from app.services import push
     owner, _ = accounts
     owner.put("/api/v1/push/device", json=device).raise_for_status()
-    now = push.datetime.now(push.IST)
+    from app.services.reminder_timezone import profile_zone, next_instant
+    zone = profile_zone({})
+    now = push.datetime.now(zone).replace(second=0, microsecond=0)
     minute = now.strftime("%H:%M")
     times = sorted({minute, "08:15" if minute != "08:15" else "09:00"})
     data = dict(name="Sample", time=times[0], times=times, note="",
                 inventory=dict(stock=stock, units=1, threshold=2, refill_time=minute))
     mid = owner.post("/api/v1/medicines", json=data).json()["id"]
-    assert push.times() == times
+    assert push.times(after=now.timestamp()-1) == sorted(next_instant(now.timestamp()-1, t, zone) for t in times)
     if logged:
         owner.put(f"/api/v1/medicines/{mid}", json=dict(day=str(now.date()), taken=True, time=minute)).raise_for_status()
     sent = []
