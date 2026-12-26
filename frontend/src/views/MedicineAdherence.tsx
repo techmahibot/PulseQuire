@@ -56,8 +56,8 @@ export function MedicineAdherence({medicines, today}: {medicines: Medicine[]; to
     </div>
     <div className="adherenceRate" role="status">
       <strong>{scheduled ? `${Math.round(logged / scheduled * 100)}%` : "—"}</strong>
-      <div><b>{scheduled ? doseLabel(logged, scheduled) : "No completed days with a known schedule"}</b>
-        <p>Rate includes completed days with recorded schedules. Today stays visible in the chart.</p>
+      <div><b>{scheduled ? doseLabel(logged, scheduled) : "No past days with a known schedule"}</b>
+        <p>Rate uses past days with recorded schedules. Today stays visible in the chart.</p>
       </div>
     </div>
     {unknown && <p>Some older check-ins lack dose counts. Those entries are excluded from the rate.</p>}

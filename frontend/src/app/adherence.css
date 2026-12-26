@@ -7,7 +7,7 @@
 }
 .adherenceControls { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:12px; }
 .adherenceControls label { display:grid; min-width:min(100%, 200px); font-size:.875rem; font-weight:600; }
-.adherenceControls select { max-width:min(100vw - 5rem, 24rem); }
+.adherenceControls select { max-width:min(calc(100vw - 5rem), 24rem); }
 .adherenceDate { justify-content:center; }
 .adherenceDate strong { font-size:.9rem; text-align:center; }
 .adherenceDate button:last-child { color:var(--teal); }

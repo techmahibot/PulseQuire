@@ -24,17 +24,17 @@ export function adherence(medicines: Medicine[], today: string, start: string, e
   const history = medicines.map(medicine => ({
     medicine,
     days: new Set(medicine.days),
-    schedules: Object.keys(medicine.checks).sort(),
+    schedules: Object.keys(medicine.checks).sort().reverse(),
   }));
   const dates = [];
   for (let day = start; day < end && day <= today; day = shiftDay(day, 1)) {
     const details = history.flatMap(({medicine, days, schedules}) => {
       const entry = medicine.checks[day];
       const complete = days.has(day);
-      const startDay = medicine.started || [schedules[0], medicine.days[0], today].filter(Boolean).sort()[0];
+      const startDay = medicine.started || [schedules.at(-1), medicine.days[0], today].filter(Boolean).sort()[0];
       if (day < startDay && !entry && !complete && day !== today) return [];
       // Creation and edits save snapshots. Use the last one effective on this date.
-      const previous = schedules.findLast(date => date < day);
+      const previous = schedules.find(date => date < day);
       const times = day === today ? medicine.times : entry?.times ?? (previous && medicine.checks[previous].times);
       const logged = day === today ? medicine.logged : entry?.logged ?? [];
       return [{

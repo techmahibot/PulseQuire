@@ -325,6 +325,8 @@ def test_edit_schedule_preserves_history(accounts):
     med = owner.post("/api/v1/medicines", json=data).json()["id"]
     path = f"/api/v1/medicines/{med}"
     day = owner.get("/api/v1/home").json()["today"]
+    initial = owner.get("/api/v1/home").json()["medicines"][0]
+    assert initial["checks"][day] == {"times": ["08:15"], "logged": []}
     owner.put(path, json={"day": day, "taken": True})
     assert other.patch(path, json=data).status_code == 404
     assert owner.patch(path, json={**data, "time": "24:15"}).status_code == 422
