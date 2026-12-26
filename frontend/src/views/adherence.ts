@@ -31,7 +31,8 @@ export function adherence(medicines: Medicine[], today: string, start: string, e
     const details = history.flatMap(({medicine, days, schedules}) => {
       const entry = medicine.checks[day];
       const complete = days.has(day);
-      const startDay = medicine.started || [schedules.at(-1), medicine.days[0], today].filter(Boolean).sort()[0];
+      const firstSaved = [schedules.at(-1), medicine.days[0]].filter(Boolean).sort()[0];
+      const startDay = medicine.started || firstSaved || today;
       if (day < startDay && !entry && !complete && day !== today) return [];
       // Creation and edits save snapshots. Use the last one effective on this date.
       const previous = schedules.find(date => date < day);
