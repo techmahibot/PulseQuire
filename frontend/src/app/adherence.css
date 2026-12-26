@@ -1,0 +1,29 @@
+.adherence { display:grid; gap:16px; scroll-margin-top:84px; }
+.adherencePeriod, .adherenceDate { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.adherencePeriod { border:1px solid var(--line); border-radius:12px; padding:3px; }
+.adherencePeriod button, .adherenceDate button { padding:0 10px; border-radius:8px; }
+.adherencePeriod button[aria-pressed=true], .adherenceDate button:hover:enabled {
+  background:var(--positive,#e3f4ec); color:var(--positive-text,#0e5845);
+}
+.adherenceControls { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:12px; }
+.adherenceControls label { display:grid; min-width:min(100%, 200px); font-size:.875rem; font-weight:600; }
+.adherenceControls select { max-width:min(100vw - 5rem, 24rem); }
+.adherenceDate { justify-content:center; }
+.adherenceDate strong { font-size:.9rem; text-align:center; }
+.adherenceDate button:last-child { color:var(--teal); }
+.adherenceRate { display:flex; align-items:center; gap:14px; border-radius:14px; background:var(--positive,#e3f4ec); padding:14px; }
+.adherenceRate > strong { font-size:clamp(1.4rem, 4vw, 2rem); color:var(--positive-text,#0e5845); }
+.adherenceChart { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.adherenceWeekday { text-align:center; font-size:.73rem; color:var(--muted); }
+.adherenceChart button { display:grid; justify-items:center; width:100%; padding:5px 2px; gap:3px; border-radius:9px; border:1px solid var(--line); color:var(--ink); }
+.adherenceChart button[aria-current=date] { border-color:var(--teal); }
+.adherenceChart button[aria-pressed=true] { background:var(--positive,#e3f4ec); border-color:var(--teal); }
+.adherenceChart small { font-size:.72rem; }
+.adherenceTrack { width:80%; height:7px; border-radius:8px; border:1px solid var(--line); overflow:hidden; }
+.adherenceTrack[data-known=true] { background:var(--warning,#fff0df); border-color:transparent; }
+.adherenceTrack > span { display:block; height:100%; background:var(--teal); border-radius:inherit; }
+.adherenceDetail { border-top:1px solid var(--line); padding-top:12px; }
+.adherenceDetail h3 { font-size:1rem; margin:0 0 6px; }
+.adherenceDetail ul { list-style:none; margin:0; padding:0; }
+.adherenceDetail li { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; padding:6px 0; }
+.adherenceDetail li span { color:var(--muted); font-size:.9rem; }

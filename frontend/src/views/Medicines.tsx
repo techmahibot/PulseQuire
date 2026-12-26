@@ -2,6 +2,7 @@ import { Install } from "./Install";
 import { useState } from "react";
 import { CalendarDays, CalendarPlus, Check, Clock3, Flame, Pencil, Pill, Plus, Trash2, Trophy } from "lucide-react";
 import { downloadMedicineCalendar, type Account, type Save } from "./client";
+import { MedicineAdherence } from "./MedicineAdherence";
 import { MedicineCalendar } from "./MedicineCalendar";
 import { ReminderTimeZone, zoneLabel } from "./ReminderTimeZone";
 import { ReminderSettings } from "./Reminders";
@@ -40,6 +41,7 @@ export function Medicines({user,save}: {user:Account;save:Save}) {
       calendar?.scrollIntoView({block:"start"});
       calendar?.focus({preventScroll:true});
     }}><CalendarDays size={17}/>View check-in calendar</button>}
+    {meds.length > 0 && <a className="dashLink" href="#medicine-adherence">View adherence charts</a>}
     <ReminderTimeZone zone={user.reminder_timezone} save={save}/>
     <ReminderSettings id={user.id}/>
     <Install/>
@@ -92,5 +94,6 @@ export function Medicines({user,save}: {user:Account;save:Save}) {
       </div>
       <MedicineCalendar key={user.today} today={user.today} medicines={meds}/>
     </div> : <p>Your calendar and streaks will appear after you add your first daily medicine.</p>}
+    {meds.length > 0 && <MedicineAdherence key={user.today} today={user.today} medicines={meds}/>}
   </div>;
 }
