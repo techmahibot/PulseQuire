@@ -51,6 +51,7 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 - Turn on **Medicines → Background reminders** and allow notifications on each supported device. This also applies if you previously enabled the open-tab reminders. Alerts continue after sign-out. Disable them before sharing a device.
 - The service worker only caches a generic offline page. A network connection is required for account access, check-ins and delivery. Device settings and network delays can suppress alerts.
 - For an independent calendar reminder, choose **Add to calendar**, import the downloaded file once and check the calendar app’s notification settings. Each export includes up to one year of daily occurrences in the saved zone. Update or delete imported events separately when the schedule changes. Notifications and event titles omit medicine names.
+- Open **View adherence charts** in Medicines for weekly or monthly dose counts. Filter by medicine and select any date for details. The rate uses past days with a known schedule. Today’s check-ins remain visible, and older records with unavailable counts are marked separately.
 - Select a date in the calendar to review logs. The current streak counts consecutive days through today or yesterday. The best streak spans the entire saved history for each medicine. A blank log does not establish whether a medicine was taken.
 
 ## Architecture

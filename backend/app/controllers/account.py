@@ -320,8 +320,10 @@ def add_medicine(data: Medicine, owner: int = Depends(current_user)):
     with database() as db:
         lock_account(db, "id", owner)
         started = datetime.now(owner_zone(db, owner)).date().isoformat()
+        medicine = dict(data.model_dump(), started=started)
         record_id = db.execute("INSERT INTO records(owner,kind,payload) VALUES(?,?,?) RETURNING id",
-                               (owner, "medicines", encode(dict(data.model_dump(), started=started)))).fetchone()["id"]
+                               (owner, "medicines", encode(medicine))).fetchone()["id"]
+        dosing.save_day(db, record_id, started, medicine, {})
     return {"id": record_id, "scheduled": schedule_reminder(owner)}
 
 
