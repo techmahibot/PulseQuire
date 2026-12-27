@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, ChevronRight, ClipboardList, Copy, FileQuestion,
+  ArrowLeft, ArrowRight, Camera, Check, ChevronRight, ClipboardList, Copy, FileQuestion,
   FileText, FolderOpen, ScanLine, LoaderCircle, PencilLine, Upload, X,
 } from "lucide-react";
+
+import Image from "next/image";
+import { isReportPhoto, photoPdf, prepareReportPhoto } from "./reportPhoto";
+import "../app/report-photo.css";
 
 import { ReportSummary } from "./ReportSummary";
 import { Review } from "./History";
@@ -24,13 +28,6 @@ const reportTabs = [
 ] as const;
 type ReportTab = (typeof reportTabs)[number][0];
 
-function validateFile(file: File) {
-  if (file.type !== "application/pdf") return "Choose a PDF file.";
-  if (!file.size) return "The file is empty. Choose another PDF.";
-  if (file.size > maxUploadMB * 1024 * 1024) return `Choose a PDF of ${maxUploadMB} MB or less.`;
-  return "";
-}
-
 export default function ReportUpload({today, save, family, focusSamples = false}: {today:string; save:Save; family:FamilyMember[]; focusSamples?: boolean}) {
   const [rows,setRows] = useState<Row[]>([]);
   const [preview, setPreview] = useState<{rows: Row[]; statuses?: RangeStatus[]}>();
@@ -45,6 +42,7 @@ export default function ReportUpload({today, save, family, focusSamples = false}
     return () => { active = false; clearTimeout(timer); };
   }, [rows]);
 
+  const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const sampleList = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -55,12 +53,16 @@ export default function ReportUpload({today, save, family, focusSamples = false}
   const [pages, setPages] = useState<ReportPage[]>([]);
   const [sourcePage, setSourcePage] = useState(1);
   const [error, setError] = useState("");
+  const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [original, setOriginal] = useState("");
   const [copyStatus, setCopyStatus] = useState("Copy text");
   const [activeTab, setActiveTab] = useState<ReportTab>("summary");
   const reviewing = pages.length > 0;
+  const working = busy || preparing;
+  const photo = file?.type === "image/jpeg";
+  const sourceLabel = photo ? "photo" : "PDF";
 
   useEffect(() => {
     if (!focusHeading.current) return;
@@ -92,17 +94,34 @@ export default function ReportUpload({today, save, family, focusSamples = false}
     setCopyStatus("Copy text");
   }
 
-  function select(files: FileList | null) {
-    if (!files?.length || busy) return;
-    reset();
-    if (files.length > 1) return setError("Choose one PDF at a time.");
-    const problem = validateFile(files[0]);
-    if (problem) return setError(problem);
-    setFile(files[0]);
+  async function select(files: FileList | null) {
+    if (!files?.length || working) return;
+    const candidate = files[0];
+    if (files.length > 1) return setError("Choose one report at a time.");
+    if (!candidate.size) return setError("This file is empty. Choose another report.");
+    if (candidate.type === "application/pdf" || (!candidate.type && /\.pdf$/i.test(candidate.name))) {
+      if (candidate.size > maxUploadMB * 1024 * 1024) return setError(`Choose a PDF of ${maxUploadMB} MB or less.`);
+      reset();
+      setFile(candidate.type ? candidate : new File([candidate], candidate.name, { type: "application/pdf" }));
+      return;
+    }
+    if (!isReportPhoto(candidate)) return setError("Choose a PDF or a report photo, such as JPEG or PNG.");
+    setError("");
+    setPreparing(true);
+    try {
+      const prepared = await prepareReportPhoto(candidate);
+      reset();
+      setFile(prepared);
+      setOriginal(URL.createObjectURL(prepared));
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setPreparing(false);
+    }
   }
 
   async function extract(source: File | string) {
-    if (busy || (typeof source !== "string" && !acknowledged)) return;
+    if (working || (typeof source !== "string" && !acknowledged)) return;
     setError("");
     setBusy(true);
     try {
@@ -112,7 +131,10 @@ export default function ReportUpload({today, save, family, focusSamples = false}
         if (!sample.ok) throw new Error("Could not open this sample. Try again or choose another sample.");
         pdf = new File([await sample.blob()], source, { type: "application/pdf" });
       } else {
-        pdf = source;
+        pdf = source.type === "image/jpeg" ? await photoPdf(source) : source;
+        if (pdf.size > maxUploadMB * 1024 * 1024) {
+          throw new Error("This photo is too large to scan. Retake it with the page filling the frame or choose a smaller photo.");
+        }
       }
       const body = new FormData();
       body.append("file", pdf);
@@ -120,8 +142,10 @@ export default function ReportUpload({today, save, family, focusSamples = false}
       if (typeof source !== "string") body.append("rotation", rotation);
       const result = await request<{pages:ReportPage[];rows:Row[]}>("reports/upload", body);
       setRows(result.rows);
-      setOriginal(URL.createObjectURL(pdf));
-      setFile(pdf);
+      if (typeof source === "string" || source.type === "application/pdf") {
+        setOriginal(URL.createObjectURL(pdf));
+        setFile(pdf);
+      }
       focusHeading.current = result.pages.length > 0;
       setPages(result.pages);
       window.scrollTo(0, 0);
@@ -166,7 +190,13 @@ export default function ReportUpload({today, save, family, focusSamples = false}
         <button onClick={copyText}>{copyStatus === "Copied" ? <Check /> : <Copy />} {copyStatus}</button>
         <span className="visuallyHidden" role="status">{copyStatus === "Copy text" ? "" : copyStatus}</span>
       </div>
-      {original && <p className="reviewJump"><a href={original} target="_blank" rel="noreferrer">Open original PDF</a></p>}
+      {original && <p className="reviewJump"><a href={original} target="_blank" rel="noreferrer">Open {photo ? "report photo" : "original PDF"}</a></p>}
+      {photo && <button type="button" className="dashLink" onClick={() => {
+        focusHeading.current = true;
+        setPages([]);
+        setRows([]);
+        setActiveTab("summary");
+      }}>Rescan photo</button>}
       <div className="reportTabs" role="tablist" aria-label="Report details" onKeyDown={navigateTabs}>
         {reportTabs.map(([tab, label]) =>
           <button key={tab} role="tab" id={"report-tab-" + tab} aria-selected={activeTab === tab}
@@ -178,8 +208,8 @@ export default function ReportUpload({today, save, family, focusSamples = false}
           : preview?.rows !== rows ? <p role="status">Checking lab ranges…</p>
           : preview.statuses ? <ReportSummary rows={rows.map((row, i) => ({...row, status: preview.statuses?.[i]}))} />
           : <p role="alert">Range check unavailable. Review your values and try editing a reading to retry.</p>}
-        {pages.some(page => page.source==="ocr") && <p className="reviewCallout">Some text came from a scan. Double-check values, decimals, units and ranges against the original PDF.</p>}
-        {pages.some(page => page.source==="unreadable") && <p className="reviewCallout">Some pages had no readable text. Open the original PDF and check those pages.</p>}
+        {pages.some(page => page.source==="ocr") && <p className="reviewCallout">Some text came from a scan. Double-check values, decimals, units and ranges against the {sourceLabel}.</p>}
+        {pages.some(page => page.source==="unreadable") && <p className="reviewCallout">Some pages had no readable text. Open the {sourceLabel} and check those pages.</p>}
         <button className="primary" onClick={() => {
           setActiveTab("readings");
           document.getElementById("report-tab-readings")?.focus();
@@ -194,7 +224,7 @@ export default function ReportUpload({today, save, family, focusSamples = false}
           {pages.map(page => <option key={page.page} value={page.page}>Page {page.page}</option>)}
         </select></label>}
         <h3>Page {current.page}{current.source === "ocr" && " · OCR"}{current.source === "unreadable" && " · No readable text"}</h3>
-        <pre tabIndex={0}>{current.text.trim() ? current.text : "Check the original PDF for this page."}</pre>
+        <pre tabIndex={0}>{current.text.trim() ? current.text : `Check the ${sourceLabel} for this page.`}</pre>
       </section>
     </section>;
   }
@@ -202,9 +232,9 @@ export default function ReportUpload({today, save, family, focusSamples = false}
   return (
     <>
       <h1 ref={heading} tabIndex={-1}>Upload a lab report</h1>
-      <p className="intro">Use a fictional PDF or choose a sample below.</p>
-      <section aria-busy={busy} className={dragging ? "drop active" : "drop"}
-        onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
+      <p className="intro">Take a photo, upload a file, or try a fictional sample.</p>
+      <section aria-busy={working} className={dragging ? "drop active" : "drop"}
+        onDragOver={event => { event.preventDefault(); if (!working) setDragging(true); }}
         onDragLeave={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false);
         }}
@@ -213,11 +243,15 @@ export default function ReportUpload({today, save, family, focusSamples = false}
           setDragging(false);
           select(event.dataTransfer.files);
         }}>
-        <input ref={picker} type="file" accept="application/pdf,.pdf" hidden
-          onChange={event => { select(event.target.files); event.target.value = ""; }} />
-        <h2>{file ? file.name : "Choose a PDF"}</h2>
-        <p>{file ? `PDF, ${Math.ceil(file.size / 1024)} KB` : `Drag it here or browse files. Maximum size: ${maxUploadMB} MB.`}</p>
-        {file && <label className="scanRotation">Scan rotation<select value={rotation} disabled={busy}
+        <input ref={camera} type="file" accept="image/*" capture="environment" aria-label="Camera photo" hidden
+          onChange={event => { void select(event.target.files); event.target.value = ""; }} />
+        <input ref={picker} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" aria-label="Report file" hidden
+          onChange={event => { void select(event.target.files); event.target.value = ""; }} />
+        <h2>{file ? file.name : "Add a report"}</h2>
+        <p>{file ? `${photo ? "Photo" : "PDF"}, ${Math.ceil(file.size / 1024)} KB` : `Keep the page flat and well lit. You can also drop in a photo or a PDF up to ${maxUploadMB} MB.`}</p>
+        {photo && original && <Image className="reportPhoto" src={original} alt="Report photo preview"
+          width={320} height={360} unoptimized />}
+        {file && <label className="scanRotation">Scan rotation<select value={rotation} disabled={working}
           onChange={event => setRotation(event.target.value)}>
           <option value="0">Auto · retry rotated scans</option>
           <option value="90">Rotate clockwise 90°</option>
@@ -225,26 +259,29 @@ export default function ReportUpload({today, save, family, focusSamples = false}
           <option value="270">Rotate counterclockwise 90°</option>
         </select></label>}
         {file && <label className="check uploadConsent">
-          <input type="checkbox" checked={acknowledged} disabled={busy} onChange={event => setAcknowledged(event.target.checked)} />
-          I agree to send this PDF to PulseQuire to extract its text.
+          <input type="checkbox" checked={acknowledged} disabled={working} onChange={event => setAcknowledged(event.target.checked)} />
+          I agree to send this {sourceLabel} to PulseQuire to extract its text.
         </label>}
         <div className="actions">
-          <button className="primary" disabled={busy || Boolean(file && !acknowledged)}
-            onClick={() => file ? extract(file) : picker.current?.click()}>
-            {busy ? <><LoaderCircle className="spin" /> Reading PDF…</> :
-              file ? <><Upload /> Upload and extract</> : <><FolderOpen /> Browse files</>}
-          </button>
-          {file && <button disabled={busy} onClick={reset}><X size={17} /> Clear</button>}
+          {file ? <button className="primary" disabled={working || !acknowledged} onClick={() => extract(file)}>
+            {busy ? <><LoaderCircle className="spin" /> Reading {sourceLabel}…</> : <><Upload /> Upload and extract</>}
+          </button> : <button className="primary" disabled={working} onClick={() => camera.current?.click()}>
+            <Camera size={19}/>Take photo
+          </button>}
+          {photo && <button disabled={working} onClick={() => camera.current?.click()}><Camera size={17}/>Retake photo</button>}
+          <button disabled={working} onClick={() => picker.current?.click()}><FolderOpen size={18}/>{file ? "Change file" : "Browse files"}</button>
+          {file && <button disabled={working} onClick={reset}><X size={17} /> Clear</button>}
         </div>
       </section>
-      {busy && <p className="uploadStatus" role="status">Reading your PDF. Scanned pages can take a little longer.</p>}
+      {preparing && <p className="uploadStatus" role="status">Preparing the photo on this device…</p>}
+      {busy && <p className="uploadStatus" role="status">Reading your {sourceLabel}. Scans can take a little longer.</p>}
       {error && <p role="alert">{error}</p>}
       <section className="samples" ref={sampleList} tabIndex={-1} aria-label="Sample reports">
         <h2>Sample reports</h2>
         <p>Opening a sample sends its fictional PDF for text extraction.</p>
         <div className="cards">
           {samples.map(({ name, title, description, icon: Icon }) => (
-            <button key={name} disabled={busy} onClick={() => extract(name)}>
+            <button key={name} disabled={working} onClick={() => extract(name)}>
               <Icon className="sampleIcon" size={20} aria-hidden="true" />
               <span><strong>{title}</strong>{description}</span>
               <ChevronRight size={17} aria-hidden="true" />

@@ -26,6 +26,8 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 2. **Compare two reports.** Save **Missing range** with a different date. Open it to see **Unable to assess** beside haemoglobin, then use **Compare** to see which measurements can be compared across both reports.
 3. **Share or track.** Select **Print summary** to save a PDF with source page numbers. In **Medicines**, add a fictional medicine and mark it as taken to see the daily streak. Use **Undo** to reverse the check-in.
 
+**Scan a report on your phone.** Open **Reports → Upload report → Take photo**. Check the preview and choose **Upload and extract** after confirming. You can retake the photo, use an existing image, or rescan with a different rotation. Review the extracted text, values and ranges before saving. Take one page at a time.
+
 **Scanned PDF demo.** In the live app, go to **Reports → Upload report → Scanned CBC**. Look for **Page 1 · OCR** and choose **Open original PDF** to check the extracted values before saving.
 
 **Lipid panel table.** Open the fictional **Lipid panel table** to see labelled PDF columns parsed without pipe separators. Its HDL row has a blank range, so the app leaves it **Unable to assess**.
