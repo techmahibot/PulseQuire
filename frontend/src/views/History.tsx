@@ -29,7 +29,7 @@ export function Review({ rows: values, setValues, preview, title, today, save, p
     save("reports", { title:data.get("title"), collected:data.get("date"), pages, rows:values, confirmed, family_id:Number(data.get("family")) || null });
   }}>
     <h2>Review before saving</h2>
-    <p>Check each reading against the original PDF. Leave the range blank if the lab didn’t print one.</p>
+    <p>Check each reading against the original report. Leave the range blank if the lab didn’t print one.</p>
     <div className="pair">
       <label>Report name<input required name="title" defaultValue={title} maxLength={150}/></label>
       <label>Report date<input required name="date" type="date" max={today}/></label>
