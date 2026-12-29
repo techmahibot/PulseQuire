@@ -227,12 +227,22 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
-  const save: Save = async (path, data, method) => {
+  const save: Save = async (path, data, method, options) => {
     setBusy(true);
     setError("");
     try {
       const result = await request<{id?: number; scheduled?: boolean}>(path, data, method);
       if (path === "logout" || path === "account") { syncTabs(); return clear(); }
+      if (path === "reports" && options?.stayOnUpload) {
+        // A successful save remains successful even if refreshing the account fails.
+        try {
+          await refresh();
+          setFeedback("Report saved to your library.");
+        } catch {
+          setFeedback("Report saved. Reload PulseQuire if your library needs an update.");
+        }
+        return true;
+      }
       await refresh();
       if (path === "profile/reminder-timezone") {
         syncTabs();
