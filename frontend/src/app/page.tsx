@@ -287,7 +287,7 @@ export default function Home() {
         {feedback && <div className="appFeedback" role="status"><span>{feedback}</span><button aria-label="Dismiss message" onClick={() => setFeedback("")}>Dismiss</button></div>}
         <fieldset disabled={busy}>
           {screen === "Overview" && <Dashboard user={user} go={navigate} save={save} openReport={openReport} openSamples={openSamples} />}
-          {screen === "Upload" && <ReportUpload family={user.family} today={user.today} save={save} focusSamples={focusSamples} />}
+          {screen === "Upload" && <ReportUpload family={user.family} today={user.today} save={save} focusSamples={focusSamples} onViewReports={() => navigate("Reports")} />}
           {screen === "Reports" && <ReportLibrary key={focusedReport ?? "library"} user={user} save={save}
             upload={() => navigate("Upload")} openSamples={openSamples} focusedReport={focusedReport} />}
           {screen === "Compare" && <PatientReports user={user} initialReport={focusedReport} render={reports => <Compare reports={reports} initialReport={focusedReport} upload={() => navigate("Upload")} />} />}

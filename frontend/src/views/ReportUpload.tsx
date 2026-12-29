@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState,  } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Camera, ChevronRight, ClipboardList, FileQuestion,
   FolderOpen, ScanLine, LoaderCircle, PencilLine, Upload, X,
@@ -8,6 +8,8 @@ import Image from "next/image";
 import { isReportPhoto, photoPdf, prepareReportPhoto } from "./reportPhoto";
 import "../app/report-photo.css";
 
+import { ReportBatch } from "./ReportBatch";
+import { isReportPdf, maxBatchFiles, pdfProblem } from "./batchExtraction";
 import { ReportReview, type ExtractedReport } from "./ReportReview";
 import { request, type FamilyMember, type Save } from "./client";
 
@@ -20,12 +22,13 @@ const samples = [
 ];
 
 const maxUploadMB = process.env.NEXT_PUBLIC_HOSTED === "1" ? 4 : 10;
-export default function ReportUpload({today, save, family, focusSamples = false}: {today:string; save:Save; family:FamilyMember[]; focusSamples?: boolean}) {
+export default function ReportUpload({today, save, family, onViewReports, focusSamples = false}: {today:string; save:Save; family:FamilyMember[]; onViewReports:()=>void; focusSamples?: boolean}) {
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const sampleList = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = useRef(false);
+  const [batch, setBatch] = useState<File[]>();
   const [rotation, setRotation] = useState("0");
   const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -44,7 +47,7 @@ export default function ReportUpload({today, save, family, focusSamples = false}
     if (!focusHeading.current) return;
     focusHeading.current = false;
     heading.current?.focus();
-  }, [reviewing]);
+  }, [reviewing, batch]);
 
   useEffect(() => {
     if (original) return () => URL.revokeObjectURL(original);
@@ -69,10 +72,17 @@ export default function ReportUpload({today, save, family, focusSamples = false}
   async function select(files: FileList | null) {
     if (!files?.length || working) return;
     const candidate = files[0];
-    if (files.length > 1) return setError("Choose one report at a time.");
+    if (files.length > maxBatchFiles) return setError(`Choose up to ${maxBatchFiles} PDFs at a time.`);
+    if (files.length > 1) {
+      if (!Array.from(files).some(isReportPdf)) return setError("Choose up to five PDFs or one photo.");
+      reset();
+      setBatch(Array.from(files));
+      return;
+    }
     if (!candidate.size) return setError("This file is empty. Choose another report.");
-    if (candidate.type === "application/pdf" || (!candidate.type && /\.pdf$/i.test(candidate.name))) {
-      if (candidate.size > maxUploadMB * 1024 * 1024) return setError(`Choose a PDF of ${maxUploadMB} MB or less.`);
+    if (isReportPdf(candidate)) {
+      const error = pdfProblem(candidate, maxUploadMB);
+      if (error) return setError(error);
       reset();
       setFile(candidate.type ? candidate : new File([candidate], candidate.name, { type: "application/pdf" }));
       return;
@@ -126,6 +136,11 @@ export default function ReportUpload({today, save, family, focusSamples = false}
     }
   }
 
+  if (batch) {
+    return <ReportBatch files={batch} maxMB={maxUploadMB} today={today} family={family} save={save}
+      onDone={() => { focusHeading.current = true; setBatch(undefined); }} onViewReports={onViewReports}/>;
+  }
+
   if (result && file) {
     return <ReportReview result={result} file={file} original={original} today={today} family={family} save={save}
       onBack={reset} onRescan={photo ? () => { focusHeading.current = true; setResult(null); } : undefined}/>;
@@ -134,7 +149,7 @@ export default function ReportUpload({today, save, family, focusSamples = false}
   return (
     <>
       <h1 ref={heading} tabIndex={-1}>Upload a lab report</h1>
-      <p className="intro">Take a photo, upload a file, or try a fictional sample.</p>
+      <p className="intro">Take a photo, upload up to five PDFs, or try a fictional sample.</p>
       <section aria-busy={working} className={dragging ? "drop active" : "drop"}
         onDragOver={event => { event.preventDefault(); if (!working) setDragging(true); }}
         onDragLeave={event => {
@@ -147,10 +162,10 @@ export default function ReportUpload({today, save, family, focusSamples = false}
         }}>
         <input ref={camera} type="file" accept="image/*" capture="environment" aria-label="Camera photo" hidden
           onChange={event => { void select(event.target.files); event.target.value = ""; }} />
-        <input ref={picker} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" aria-label="Report file" hidden
+        <input ref={picker} type="file" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" aria-label="Report file" hidden
           onChange={event => { void select(event.target.files); event.target.value = ""; }} />
         <h2>{file ? file.name : "Add a report"}</h2>
-        <p>{file ? `${photo ? "Photo" : "PDF"}, ${Math.ceil(file.size / 1024)} KB` : `Keep the page flat and well lit. You can also drop in a photo or a PDF up to ${maxUploadMB} MB.`}</p>
+        <p>{file ? `${photo ? "Photo" : "PDF"}, ${Math.ceil(file.size / 1024)} KB` : `Keep the page flat and well lit. You can also drop in a photo or PDFs up to ${maxUploadMB} MB each.`}</p>
         {photo && original && <Image className="reportPhoto" src={original} alt="Report photo preview"
           width={320} height={360} unoptimized />}
         {file && <label className="scanRotation">Scan rotation<select value={rotation} disabled={working}

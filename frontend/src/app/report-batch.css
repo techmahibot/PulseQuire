@@ -1,0 +1,7 @@
+.reportBatch { display:grid; gap:14px; }
+.batchFiles { display:grid; gap:10px; list-style:none; margin:0; padding:0; }
+.batchFiles li { margin:0; display:grid; justify-items:start; gap:8px; }
+.batchFileTitle { display:flex; align-items:center; gap:8px; min-width:0; overflow-wrap:anywhere; }
+.batchStatus { display:inline-block; padding:2px 8px; border-radius:6px; background:var(--soft, #f4f8f6); }
+.batchStatus[data-status="ready"], .batchStatus[data-status="saved"] { background:var(--positive, #e3f4ec); color:var(--positive-text, #0e5845); }
+.batchStatus[data-status="failed"], .batchStatus[data-status="invalid"] { background:var(--warning, #fff1d7); color:var(--warning-text, #804010); }
