@@ -20,6 +20,13 @@ self.addEventListener("push", event => {
   event.waitUntil(self.registration.showNotification(test ? "PulseQuire test" : "PulseQuire check-in", {
     body,
     icon: "/bridge-192.png", tag: test ? "pulsequire-test" : refill ? "pulsequire-supply" : "medibridge-check-in"
+  }).catch(async () => {
+    await fetch("/api/monitoring", {
+      method: "POST",
+      body: "push_display",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    }).catch(() => {});
   }));
 });
 self.addEventListener("notificationclick", event => {
