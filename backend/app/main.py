@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.monitoring import api_failure
 from app.controllers.account import router as account_router
 from app.controllers.email_auth import router as email_router
 from app.controllers.family_sharing import router as sharing_router
@@ -42,7 +43,15 @@ async def local_only(request: Request, call_next):
                            os.getenv("MEDIBRIDGE_EXTRA_ORIGINS", "").split(",") if origin.strip())
     if origin and origin not in allowed_origins:
         return JSONResponse({"detail": "Open the PulseQuire app."}, status_code=403)
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception:
+        reference = api_failure(request, 500)
+        response = JSONResponse({"detail": "Something went wrong. Try again.", "reference": reference},
+                                status_code=500, headers={"X-Error-Reference": reference})
+    else:
+        if response.status_code >= 500:
+            response.headers["X-Error-Reference"] = api_failure(request, response.status_code)
     response.headers["Cache-Control"] = "no-store"
     return response
 
