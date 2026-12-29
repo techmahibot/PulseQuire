@@ -5,6 +5,7 @@ import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from app.monitoring import notification_failure
 from app.services import push
 from app.store import current_user, database, decode, digest, encode
 
@@ -32,6 +33,7 @@ def subscribe(device: push.Device, owner: int = Depends(current_user)):
     try:
         push.schedule(push.times(owner))
     except httpx.HTTPError:
+        notification_failure("subscription_schedule")
         if not previous:
             with database() as db:
                 db.execute("DELETE FROM push_devices WHERE endpoint_hash=? AND owner=?", (key, owner))
@@ -96,6 +98,7 @@ def request_check(device: push.Device, owner: int = Depends(current_user)):
                               headers={"Authorization": "Bearer " + os.environ["CRON_SECRET"]}, timeout=12)
         response.raise_for_status()
     except httpx.HTTPError:
+        notification_failure("test_schedule")
         raise HTTPException(503, "Couldn’t confirm scheduling. Wait a minute before retrying.")
     return {"scheduled": True}
 
@@ -114,5 +117,6 @@ def deliver_check(check: Check):
         return {"sent": False}
     status = push.deliver(decode(row["subscription"]), test=True)
     if not 200 <= status < 300:
+        notification_failure("test_push_provider", status)
         raise HTTPException(502, "Test push was rejected.")
     return {"sent": True}

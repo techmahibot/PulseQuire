@@ -13,4 +13,8 @@ export const POST = queue.handleCallback(async (job:Job) => {
   if (instant > Date.now()/1000 + 1) throw new Error("Not due yet");
   const result = await internal("dispatch", {instant});
   for (const next of result.next) await enqueue(next);
-}, {retry: (_, metadata) => metadata.deliveryCount > 8 ? {acknowledge:true} : {afterSeconds:30}});
+}, {retry: (_, metadata) => {
+  if (metadata.deliveryCount <= 8) return {afterSeconds:30};
+  console.error(JSON.stringify({event:"pulsequire.notification.failure", stage:"queue_retries_exhausted"}));
+  return {acknowledge:true};
+}});

@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field, field_validator
 from pywebpush import WebPushException, webpush
 
+from app.monitoring import notification_failure
 from app.store import database, decode
 from app.services.medicines import reminders, slots
 
@@ -85,6 +86,8 @@ def deliver(subscription, *, test=False, message="check-in"):
 
 def dispatch(instant: int):
     age = time() - instant
+    if age > 300:
+        notification_failure("reminder_job_expired")
     if age < -1 or age > 300:
         return {"active": False, "sent": 0, "next": []}
     # Sort claims by the actual instant, even when an account moves to a new zone.
@@ -136,9 +139,11 @@ def dispatch(instant: int):
         if 200 <= status < 300:
             sent += 1
         elif status in (404, 410):
+            notification_failure("push_subscription_expired", status)
             with database() as db:
                 db.execute("DELETE FROM push_devices WHERE endpoint_hash=? AND owner=? AND last_slot=?", (key, owner, slot))
         else:
+            notification_failure("push_provider", status)
             with database() as db:
                 db.execute("UPDATE push_devices SET last_slot=NULL WHERE endpoint_hash=? AND owner=? AND last_slot=?",
                            (key, owner, slot))
