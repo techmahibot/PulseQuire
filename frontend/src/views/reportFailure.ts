@@ -9,6 +9,6 @@ export function reportFrontendFailure(kind: "render" | "runtime" | "unhandled_re
     body: kind,
     credentials: "omit",
     keepalive: true,
-    referrerPolicy: "no-referrer",
+    referrerPolicy: "origin",
   }).catch(() => {});
 }

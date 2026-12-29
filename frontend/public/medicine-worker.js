@@ -25,7 +25,7 @@ self.addEventListener("push", event => {
       method: "POST",
       body: "push_display",
       credentials: "omit",
-      referrerPolicy: "no-referrer",
+      referrerPolicy: "origin",
     }).catch(() => {});
   }));
 });
