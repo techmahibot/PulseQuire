@@ -220,6 +220,8 @@ Web Push needs a stable P-256 keypair in `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_K
 
 The deployment script registers a Vercel Queue consumer and a daily repair job. Each distinct daily time produces a delayed, signed job. The worker checks current schedules and logs, claims one notification per device and minute, and schedules the next day. Expired endpoints are removed. The queue contains no user IDs, medicine names or notes.
 
+**Error monitoring.** In the Vercel project’s production Logs, search for `pulsequire.frontend.failure`, `pulsequire.api.failure`, or `pulsequire.notification.failure`. Browser events send only a fixed category and are limited per category in each tab. API events include a route template, status and reference. Notification events identify the failed stage and include a provider status when available. Browser and push-display events need network access. This setup uses Vercel’s runtime log retention.
+
 Git-triggered Vercel deployments are disabled. From the repository root, stage Next.js and FastAPI together and deploy to the existing project.
 
 ```sh

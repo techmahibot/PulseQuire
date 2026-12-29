@@ -12,6 +12,6 @@ export default function ErrorPage({error, reset}: {error: Error; reset: () => vo
     <h1>Something went wrong</h1>
     <p>Try again to reload this part of PulseQuire.</p>
     <button type="button" className="primary" onClick={reset}>Try again</button>
-    <a href="/">Back to PulseQuire</a>
+    <button type="button" onClick={() => window.location.assign("/")}>Back to PulseQuire</button>
   </main>;
 }

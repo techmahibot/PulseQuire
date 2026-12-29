@@ -554,3 +554,44 @@ def test_timezone_reschedule_keeps_old_checkins_and_targets_current_zone(account
         monkeypatch.setattr(push, "time", lambda: instant)
         assert push.dispatch(instant)["sent"] == expected
     assert len(sent) == 1
+
+
+def test_api_crashes_log_safe_route_and_return_reference(accounts, caplog, monkeypatch):
+    from app.controllers import account
+
+    owner, _ = accounts
+
+    def crash(_owner):
+        raise RuntimeError("Private report content")
+
+    monkeypatch.setattr(account, "account_snapshot", crash)
+    res = owner.get("/api/v1/home?private=do-not-log")
+    assert res.status_code == 500
+    assert res.headers["Cache-Control"] == "no-store"
+    reference = res.headers["X-Error-Reference"]
+    assert res.json()["reference"] == reference
+    assert reference in caplog.text
+    assert "pulsequire.api.failure" in caplog.text
+    assert "/api/v1/home" in caplog.text
+    assert "Private report content" not in caplog.text
+    assert "do-not-log" not in caplog.text
+
+
+def test_failed_push_logs_only_delivery_status(accounts, device, monkeypatch, caplog):
+    from app.services import push
+    from app.services.reminder_timezone import profile_zone
+
+    owner, _ = accounts
+    owner.put("/api/v1/push/device", json=device).raise_for_status()
+    now = push.datetime.now(profile_zone({})).replace(second=0, microsecond=0)
+    owner.post("/api/v1/medicines", json={
+        "name": "Private medicine", "time": now.strftime("%H:%M"), "note": "",
+    }).raise_for_status()
+    monkeypatch.setattr(push, "deliver", lambda _sub: 503)
+    result = owner.post("/api/v1/push/dispatch", json={"instant": int(now.timestamp())},
+                        headers={"Authorization": "Bearer test-only"})
+    assert result.status_code == 503
+    assert "pulsequire.notification.failure" in caplog.text
+    assert "push_provider" in caplog.text
+    assert "Private medicine" not in caplog.text
+    assert device["endpoint"] not in caplog.text
