@@ -28,6 +28,8 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 
 **Scan a report on your phone.** Open **Reports → Upload report → Take photo**. Check the preview and choose **Upload and extract** after confirming. You can retake the photo, use an existing image, or rescan with a different rotation. Review the extracted text, values and ranges before saving. Take one page at a time.
 
+**Upload several PDFs.** In **Reports → Upload report → Browse files**, select up to five PDFs, each within the per-file limit. Confirm upload to extract the files one at a time. Review and save each successful report separately. Retry failed files from the batch screen. Keep the upload screen open until you’ve saved the reports you want to keep.
+
 **Scanned PDF demo.** In the live app, go to **Reports → Upload report → Scanned CBC**. Look for **Page 1 · OCR** and choose **Open original PDF** to check the extracted values before saving.
 
 **Lipid panel table.** Open the fictional **Lipid panel table** to see labelled PDF columns parsed without pipe separators. Its HDL row has a blank range, so the app leaves it **Unable to assess**.

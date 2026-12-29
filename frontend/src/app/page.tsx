@@ -227,12 +227,22 @@ export default function Home() {
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
-  const save: Save = async (path, data, method) => {
+  const save: Save = async (path, data, method, options) => {
     setBusy(true);
     setError("");
     try {
       const result = await request<{id?: number; scheduled?: boolean}>(path, data, method);
       if (path === "logout" || path === "account") { syncTabs(); return clear(); }
+      if (path === "reports" && options?.stayOnUpload) {
+        // A successful save remains successful even if refreshing the account fails.
+        try {
+          await refresh();
+          setFeedback("Report saved to your library.");
+        } catch {
+          setFeedback("Report saved. Reload PulseQuire if your library needs an update.");
+        }
+        return true;
+      }
       await refresh();
       if (path === "profile/reminder-timezone") {
         syncTabs();
@@ -277,7 +287,7 @@ export default function Home() {
         {feedback && <div className="appFeedback" role="status"><span>{feedback}</span><button aria-label="Dismiss message" onClick={() => setFeedback("")}>Dismiss</button></div>}
         <fieldset disabled={busy}>
           {screen === "Overview" && <Dashboard user={user} go={navigate} save={save} openReport={openReport} openSamples={openSamples} />}
-          {screen === "Upload" && <ReportUpload family={user.family} today={user.today} save={save} focusSamples={focusSamples} />}
+          {screen === "Upload" && <ReportUpload family={user.family} today={user.today} save={save} focusSamples={focusSamples} onViewReports={() => navigate("Reports")} />}
           {screen === "Reports" && <ReportLibrary key={focusedReport ?? "library"} user={user} save={save}
             upload={() => navigate("Upload")} openSamples={openSamples} focusedReport={focusedReport} />}
           {screen === "Compare" && <PatientReports user={user} initialReport={focusedReport} render={reports => <Compare reports={reports} initialReport={focusedReport} upload={() => navigate("Upload")} />} />}

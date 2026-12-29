@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, Camera, Check, ChevronRight, ClipboardList, Copy, FileQuestion,
-  FileText, FolderOpen, ScanLine, LoaderCircle, PencilLine, Upload, X,
+  Camera, ChevronRight, ClipboardList, FileQuestion,
+  FolderOpen, ScanLine, LoaderCircle, PencilLine, Upload, X,
 } from "lucide-react";
 
 import Image from "next/image";
 import { isReportPhoto, photoPdf, prepareReportPhoto } from "./reportPhoto";
 import "../app/report-photo.css";
 
-import { ReportSummary } from "./ReportSummary";
-import { Review } from "./History";
-import { request, type FamilyMember, type Row, type RangeStatus, type Page as ReportPage, type Save } from "./client";
+import { ReportBatch } from "./ReportBatch";
+import { isReportPdf, maxBatchFiles, pdfProblem } from "./batchExtraction";
+import { ReportReview, type ExtractedReport } from "./ReportReview";
+import { request, type FamilyMember, type Save } from "./client";
 
 const samples = [
   { name: "05-lipid-table.pdf", title: "Lipid panel table", description: "Results in a PDF table", icon: ClipboardList },
@@ -21,45 +22,23 @@ const samples = [
 ];
 
 const maxUploadMB = process.env.NEXT_PUBLIC_HOSTED === "1" ? 4 : 10;
-const reportTabs = [
-  ["summary", "Summary"],
-  ["readings", "Review readings"],
-  ["source", "Extracted text"],
-] as const;
-type ReportTab = (typeof reportTabs)[number][0];
-
-export default function ReportUpload({today, save, family, focusSamples = false}: {today:string; save:Save; family:FamilyMember[]; focusSamples?: boolean}) {
-  const [rows,setRows] = useState<Row[]>([]);
-  const [preview, setPreview] = useState<{rows: Row[]; statuses?: RangeStatus[]}>();
-  useEffect(() => {
-    if (!rows.length) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      request<RangeStatus[]>("reports/range-check", rows)
-        .then(statuses => { if (active) setPreview({rows, statuses}); })
-        .catch(() => { if (active) setPreview({rows}); });
-    }, 200);
-    return () => { active = false; clearTimeout(timer); };
-  }, [rows]);
-
+export default function ReportUpload({today, save, family, onViewReports, focusSamples = false}: {today:string; save:Save; family:FamilyMember[]; onViewReports:()=>void; focusSamples?: boolean}) {
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const sampleList = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusHeading = useRef(false);
+  const [batch, setBatch] = useState<File[]>();
   const [rotation, setRotation] = useState("0");
   const [acknowledged, setAcknowledged] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [pages, setPages] = useState<ReportPage[]>([]);
-  const [sourcePage, setSourcePage] = useState(1);
+  const [result, setResult] = useState<ExtractedReport | null>(null);
   const [error, setError] = useState("");
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [original, setOriginal] = useState("");
-  const [copyStatus, setCopyStatus] = useState("Copy text");
-  const [activeTab, setActiveTab] = useState<ReportTab>("summary");
-  const reviewing = pages.length > 0;
+  const reviewing = Boolean(result);
   const working = busy || preparing;
   const photo = file?.type === "image/jpeg";
   const sourceLabel = photo ? "photo" : "PDF";
@@ -68,7 +47,7 @@ export default function ReportUpload({today, save, family, focusSamples = false}
     if (!focusHeading.current) return;
     focusHeading.current = false;
     heading.current?.focus();
-  }, [reviewing]);
+  }, [reviewing, batch]);
 
   useEffect(() => {
     if (original) return () => URL.revokeObjectURL(original);
@@ -82,25 +61,28 @@ export default function ReportUpload({today, save, family, focusSamples = false}
 
   function reset() {
     if (reviewing) focusHeading.current = true;
-    setRows([]);
     setOriginal("");
     setFile(null);
     setAcknowledged(false);
     setRotation("0");
-    setPages([]);
-    setSourcePage(1);
-    setActiveTab("summary");
+    setResult(null);
     setError("");
-    setCopyStatus("Copy text");
   }
 
   async function select(files: FileList | null) {
     if (!files?.length || working) return;
     const candidate = files[0];
-    if (files.length > 1) return setError("Choose one report at a time.");
+    if (files.length > maxBatchFiles) return setError(`Choose up to ${maxBatchFiles} PDFs at a time.`);
+    if (files.length > 1) {
+      if (!Array.from(files).some(isReportPdf)) return setError("Choose up to five PDFs or one photo.");
+      reset();
+      setBatch(Array.from(files));
+      return;
+    }
     if (!candidate.size) return setError("This file is empty. Choose another report.");
-    if (candidate.type === "application/pdf" || (!candidate.type && /\.pdf$/i.test(candidate.name))) {
-      if (candidate.size > maxUploadMB * 1024 * 1024) return setError(`Choose a PDF of ${maxUploadMB} MB or less.`);
+    if (isReportPdf(candidate)) {
+      const error = pdfProblem(candidate, maxUploadMB);
+      if (error) return setError(error);
       reset();
       setFile(candidate.type ? candidate : new File([candidate], candidate.name, { type: "application/pdf" }));
       return;
@@ -140,14 +122,12 @@ export default function ReportUpload({today, save, family, focusSamples = false}
       body.append("file", pdf);
       body.append("acknowledged", "true");
       if (typeof source !== "string") body.append("rotation", rotation);
-      const result = await request<{pages:ReportPage[];rows:Row[]}>("reports/upload", body);
-      setRows(result.rows);
+      const result = await request<ExtractedReport>("reports/upload", body);
       if (typeof source === "string" || source.type === "application/pdf") {
         setOriginal(URL.createObjectURL(pdf));
         setFile(pdf);
       }
-      focusHeading.current = result.pages.length > 0;
-      setPages(result.pages);
+      setResult(result);
       window.scrollTo(0, 0);
     } catch (cause) {
       setError((cause as Error).message);
@@ -156,83 +136,20 @@ export default function ReportUpload({today, save, family, focusSamples = false}
     }
   }
 
-  async function copyText() {
-    try {
-      await navigator.clipboard.writeText(pages.map(page => page.text).join("\n"));
-      setCopyStatus("Copied");
-    } catch {
-      setCopyStatus("Select text to copy manually");
-    }
+  if (batch) {
+    return <ReportBatch files={batch} maxMB={maxUploadMB} today={today} family={family} save={save}
+      onDone={() => { focusHeading.current = true; setBatch(undefined); }} onViewReports={onViewReports}/>;
   }
 
-  function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
-    const current = reportTabs.findIndex(([tab]) => tab === activeTab);
-    let next: number;
-    switch (event.key) {
-      case "ArrowRight": next = (current + 1) % reportTabs.length; break;
-      case "ArrowLeft": next = (current - 1 + reportTabs.length) % reportTabs.length; break;
-      case "Home": next = 0; break;
-      case "End": next = reportTabs.length - 1; break;
-      default: return;
-    }
-    event.preventDefault();
-    setActiveTab(reportTabs[next][0]);
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
-  }
-
-  if (reviewing) {
-    const current = pages.find(page => page.page === sourcePage) ?? pages[0];
-    return <section className="results">
-      <button className="dashLink" onClick={reset}><ArrowLeft size={18} /> New report</button>
-      <h1 ref={heading} tabIndex={-1}>Review your report</h1>
-      <div className="summary">
-        <FileText /><span>{file?.name} · {pages.length} {pages.length === 1 ? "page" : "pages"}</span>
-        <button onClick={copyText}>{copyStatus === "Copied" ? <Check /> : <Copy />} {copyStatus}</button>
-        <span className="visuallyHidden" role="status">{copyStatus === "Copy text" ? "" : copyStatus}</span>
-      </div>
-      {original && <p className="reviewJump"><a href={original} target="_blank" rel="noreferrer">Open {photo ? "report photo" : "original PDF"}</a></p>}
-      {photo && <button type="button" className="dashLink" onClick={() => {
-        focusHeading.current = true;
-        setPages([]);
-        setRows([]);
-        setActiveTab("summary");
-      }}>Rescan photo</button>}
-      <div className="reportTabs" role="tablist" aria-label="Report details" onKeyDown={navigateTabs}>
-        {reportTabs.map(([tab, label]) =>
-          <button key={tab} role="tab" id={"report-tab-" + tab} aria-selected={activeTab === tab}
-            aria-controls={"report-panel-" + tab} tabIndex={activeTab === tab ? 0 : -1}
-            onClick={() => setActiveTab(tab)}>{label}</button>)}
-      </div>
-      <section id="report-panel-summary" role="tabpanel" aria-labelledby="report-tab-summary" hidden={activeTab!=="summary"} className="reportSummaryPanel" tabIndex={0}>
-        {!rows.length ? <p>No readings detected. Check the extracted text or add a measurement manually.</p>
-          : preview?.rows !== rows ? <p role="status">Checking lab ranges…</p>
-          : preview.statuses ? <ReportSummary rows={rows.map((row, i) => ({...row, status: preview.statuses?.[i]}))} />
-          : <p role="alert">Range check unavailable. Review your values and try editing a reading to retry.</p>}
-        {pages.some(page => page.source==="ocr") && <p className="reviewCallout">Some text came from a scan. Double-check values, decimals, units and ranges against the {sourceLabel}.</p>}
-        {pages.some(page => page.source==="unreadable") && <p className="reviewCallout">Some pages had no readable text. Open the {sourceLabel} and check those pages.</p>}
-        <button className="primary" onClick={() => {
-          setActiveTab("readings");
-          document.getElementById("report-tab-readings")?.focus();
-        }}>Review and save <ArrowRight size={18}/></button>
-      </section>
-      <section id="report-panel-readings" role="tabpanel" aria-labelledby="report-tab-readings" hidden={activeTab!=="readings"} className="reviewEditor">
-        <Review setValues={setRows} preview={preview} family={family} today={today} save={save} rows={rows} pages={pages} title={file?.name ?? "Report"} />
-      </section>
-      <section id="report-panel-source" role="tabpanel" aria-labelledby="report-tab-source" hidden={activeTab!=="source"} className="sourcePanel">
-        <h2 id="source-heading">Extracted text</h2>
-        {pages.length > 1 && <label>Source page<select value={current.page} onChange={event => setSourcePage(Number(event.target.value))}>
-          {pages.map(page => <option key={page.page} value={page.page}>Page {page.page}</option>)}
-        </select></label>}
-        <h3>Page {current.page}{current.source === "ocr" && " · OCR"}{current.source === "unreadable" && " · No readable text"}</h3>
-        <pre tabIndex={0}>{current.text.trim() ? current.text : `Check the ${sourceLabel} for this page.`}</pre>
-      </section>
-    </section>;
+  if (result && file) {
+    return <ReportReview result={result} file={file} original={original} today={today} family={family} save={save}
+      onBack={reset} onRescan={photo ? () => { focusHeading.current = true; setResult(null); } : undefined}/>;
   }
 
   return (
     <>
       <h1 ref={heading} tabIndex={-1}>Upload a lab report</h1>
-      <p className="intro">Take a photo, upload a file, or try a fictional sample.</p>
+      <p className="intro">Take a photo, upload up to five PDFs, or try a fictional sample.</p>
       <section aria-busy={working} className={dragging ? "drop active" : "drop"}
         onDragOver={event => { event.preventDefault(); if (!working) setDragging(true); }}
         onDragLeave={event => {
@@ -245,10 +162,10 @@ export default function ReportUpload({today, save, family, focusSamples = false}
         }}>
         <input ref={camera} type="file" accept="image/*" capture="environment" aria-label="Camera photo" hidden
           onChange={event => { void select(event.target.files); event.target.value = ""; }} />
-        <input ref={picker} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" aria-label="Report file" hidden
+        <input ref={picker} type="file" multiple accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" aria-label="Report file" hidden
           onChange={event => { void select(event.target.files); event.target.value = ""; }} />
         <h2>{file ? file.name : "Add a report"}</h2>
-        <p>{file ? `${photo ? "Photo" : "PDF"}, ${Math.ceil(file.size / 1024)} KB` : `Keep the page flat and well lit. You can also drop in a photo or a PDF up to ${maxUploadMB} MB.`}</p>
+        <p>{file ? `${photo ? "Photo" : "PDF"}, ${Math.ceil(file.size / 1024)} KB` : `Keep the page flat and well lit. You can also drop in a photo or PDFs up to ${maxUploadMB} MB each.`}</p>
         {photo && original && <Image className="reportPhoto" src={original} alt="Report photo preview"
           width={320} height={360} unoptimized />}
         {file && <label className="scanRotation">Scan rotation<select value={rotation} disabled={working}

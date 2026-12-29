@@ -14,7 +14,7 @@ export type Account = {
   name: string; id: number; email: string; reminder_timezone: string; email_verified: boolean; birthday: string | null; today: string;
   reports: Report[]; medicines: Medicine[]; family: FamilyMember[];
 };
-export type Save = (path: string, data: object, method?: string) => Promise<boolean | void>;
+export type Save = (path: string, data: object, method?: string, options?: { stayOnUpload?: boolean }) => Promise<boolean | void>;
 
 let accountId: number | undefined;
 export function identify(id?: number) {
@@ -27,12 +27,12 @@ export class RequestError extends Error {
   }
 }
 
-async function send(path: string, data?: object, method = data ? "POST" : "GET") {
+async function send(path: string, data?: object, method = data ? "POST" : "GET", signal?: AbortSignal) {
   const headers = new Headers();
   if (accountId) headers.set("X-Account", String(accountId));
   if (data && !(data instanceof FormData)) headers.set("Content-Type", "application/json");
   const response = await fetch("/api/v1/" + path, {
-    method, headers, cache: "no-store", signal: AbortSignal.timeout(45000),
+    method, headers, cache: "no-store", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
     body: data instanceof FormData ? data : JSON.stringify(data),
   }).catch(() => { throw new Error("Check your connection and try again."); });
   if (response.ok) return response;
@@ -42,8 +42,8 @@ async function send(path: string, data?: object, method = data ? "POST" : "GET")
     response.status === 422 ? "Check each field. Use plain numbers for measurements." : "Could not reach the server.");
 }
 
-export async function request<T>(path: string, data?: object, method?: string): Promise<T> {
-  const response = await send(path, data, method);
+export async function request<T>(path: string, data?: object, method?: string, signal?: AbortSignal): Promise<T> {
+  const response = await send(path, data, method, signal);
   return response.json().catch(() => ({}));
 }
 
