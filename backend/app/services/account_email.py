@@ -1,5 +1,4 @@
 import base64
-import logging
 import os
 import secrets
 import time
@@ -10,6 +9,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.monitoring import notification_failure
 from app.store import database, digest
 
 VERIFICATION = "verify-email"
@@ -18,7 +18,6 @@ EXPIRY_SECONDS = {VERIFICATION: 24 * 60 * 60, PASSWORD_RESET: 30 * 60}
 SEND_INTERVAL = 90
 TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
 GMAIL_SEND_ENDPOINT = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -107,7 +106,7 @@ def issue_link(owner, email, purpose, settings):
         send_link(settings, email, purpose, token)
     except httpx.HTTPError as error:
         status = error.response.status_code if isinstance(error, httpx.HTTPStatusError) else "network"
-        logger.warning("PulseQuire Gmail delivery could not be confirmed (%s).", status)
+        notification_failure("account_email", status if isinstance(status, int) else None)
         # Keep the send cooldown even if the provider rejects the message.
         with database() as db:
             db.execute("UPDATE email_links SET expires=0 WHERE digest=?", (token_digest,))

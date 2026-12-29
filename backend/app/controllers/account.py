@@ -5,6 +5,7 @@ from datetime import date, datetime
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 import httpx
+from app.monitoring import notification_failure
 from app.services import push, medicines as dosing
 from app.services.medicines import Clock, Medicine
 from app.services.reminder_timezone import TimeZone, calendar_entries, owner_zone, profile_zone
@@ -311,6 +312,7 @@ def schedule_reminder(owner):
     try:
         push.schedule(push.times(owner))
     except httpx.HTTPError:
+        notification_failure("account_schedule")
         return False
     return True
 
