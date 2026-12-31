@@ -2,21 +2,26 @@
 
 [![CI](https://github.com/techmahibot/PulseQuire/actions/workflows/ci.yml/badge.svg)](https://github.com/techmahibot/PulseQuire/actions/workflows/ci.yml)
 
-**An end-to-end web app for reviewing lab reports, comparing results over time, and tracking daily medicine check-ins.**
+**Review lab reports, compare readings over time, and keep track of medicines.**
 
-[Explore the interactive demo](https://pulsequire.vercel.app/demo) · [Open the app](https://pulsequire.vercel.app) · [Follow the walkthrough](#two-minute-demo) · [Explore the architecture](#architecture) · [Run locally](#run-locally)
+[Try the interactive demo](https://pulsequire.vercel.app/demo) · [Open the app](https://pulsequire.vercel.app) · [Releases](https://github.com/techmahibot/PulseQuire/releases) · [Run locally](#run-locally)
 
-I built PulseQuire as a solo full-stack project around a common problem. Lab results arrive as PDFs, and comparing two reports means finding the same measurement, checking the units, and reading each lab's printed range. PulseQuire brings those steps into one review screen and keeps the original page number next to every measurement.
+The interactive demo opens without an account and uses fictional lab data. If PulseQuire is useful to you, starring the repository helps others find it.
 
-![Earlier dashboard showing fictional saved reports, medicine check-ins, and search](docs/screenshots/dashboard.png)
+[![PulseQuire’s sample report with reference-range flags, original page numbers, and an interactive report guide](docs/screenshots/live-report-demo.png)](https://pulsequire.vercel.app/demo)
+
+## What you can do
+
+| Area | Features |
+| --- | --- |
+| **Review lab reports** | Upload up to five PDFs or take a report photo. Review OCR readings, edit values, and trace readings back to the original page. |
+| **Compare results** | See changes over time, check each lab’s printed ranges, and prepare a doctor-visit PDF. |
+| **Track medicines** | Log individual doses, view weekly and monthly adherence, monitor supplies, and schedule time zone-aware reminders. |
+| **Manage family records** | Keep profiles separate and share a selected profile with another verified account. |
+
+[Two-minute walkthrough](#two-minute-demo) · [Architecture](#architecture) · [Verification and scope](#verification-and-scope)
 
 ## Two-minute demo
-
-> **Interview walkthrough**
->
-> I built PulseQuire so I could see what changed between two lab reports and trace each number back to the original page. I’ll show how a scanned page becomes a reviewed reading, why the comparison skips incompatible units, and how a reminder reaches a device after the app closes.
-
-**Appearance.** Use the monitor, sun or moon button by the sign-in heading or in the top bar. Choose **System** to follow the device, or **Light** or **Dark** to override it. The preference stays in your browser and syncs across its tabs. Printouts remain light.
 
 **Start without an account.** Open the [sample report](https://pulsequire.vercel.app/demo), select **Outside range**, and compare the two flagged readings with the original PDF. Switch to **Lipid panel** and select **Check details**. HDL has no printed range, so the app leaves its status unresolved. Use the report guide to explain a reading in English or Hindi.
 
@@ -25,6 +30,11 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 1. **Review a report.** After signing up, go to **Reports → Upload report → Standard CBC**. Check the readings, enter a collection date, and save. The synthetic sample shows platelets above the reported range, haemoglobin below it, and WBC within it.
 2. **Compare two reports.** Save **Missing range** with a different date. Open it to see **Unable to assess** beside haemoglobin, then use **Compare** to see which measurements can be compared across both reports.
 3. **Share or track.** Select **Print summary** to save a PDF with source page numbers. In **Medicines**, add a fictional medicine and mark it as taken to see the daily streak. Use **Undo** to reverse the check-in.
+
+<details>
+<summary>More workflows to try</summary>
+
+**Appearance.** Use the appearance picker by the sign-in heading or in the top bar. Choose **System**, **Light**, or **Dark**. The preference stays in your browser and syncs across its tabs.
 
 **Scan a report on your phone.** Open **Reports → Upload report → Take photo**. Check the preview and choose **Upload and extract** after confirming. You can retake the photo, use an existing image, or rescan with a different rotation. Review the extracted text, values and ranges before saving. Take one page at a time.
 
@@ -46,7 +56,9 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 
 **Family and data controls.** Use **Profile** to manage private family profiles, download your account data as JSON, or delete the account after confirming your password. Choose a person when saving a report. Comparisons and trends keep each person's results separate.
 
-### Medicine reminders
+</details>
+
+## Medicine reminders
 
 - Choose **Medicines → Add medicine** and set up to eight distinct daily times in your account’s reminder time zone. New accounts use the browser’s detected time zone. Existing accounts keep India time until you choose **Use [device time zone]** in Medicines. When travelling, visit Medicines to review and accept the detected zone. Switching keeps the scheduled clock times and saved check-in dates. Log or undo each dose separately. All scheduled doses must be logged for a day to count toward a streak. Past completed days stay intact when editing.
 - Enable **Track stock and refill reminders** to enter whole units on hand, a fixed number of units per dose, a low-stock threshold and a reminder time. Logging deducts the recorded quantity down to zero. Undo restores the actual deduction. Check-ins remain available even when the recorded count is zero.
@@ -59,6 +71,8 @@ The public preview uses pre-extracted data from two fictional PDFs. The signed-i
 - Select a date in the calendar to review logs. The current streak counts consecutive days through today or yesterday. The best streak spans the entire saved history for each medicine. A blank log does not establish whether a medicine was taken.
 
 ## Architecture
+
+I built PulseQuire as a solo full-stack project to make lab values easier to compare and trace back to their source. Next.js and FastAPI share one Vercel origin, with PyMuPDF and Tesseract for PDF extraction and OCR.
 
 [System overview](#system-overview) · [Report pipeline](#from-pdf-to-comparison) · [Background reminders](#reminders-with-the-app-closed) · [Engineering decisions](#engineering-decisions)
 
@@ -175,11 +189,11 @@ sequenceDiagram
 
 ## Verification and scope
 
-GitHub Actions runs backend tests, lint, notification routing tests, a production build and TypeScript checks on pull requests and pushes to main. The latest local backend run passed **78 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery and food assistant privacy. [See the tests](backend/tests)
+GitHub Actions runs backend tests, lint, frontend tests, a production build and TypeScript checks on pull requests and pushes to main. The latest local backend run passed **80 tests**. The suite covers scanned and mixed PDFs, labelled tables, one-time recovery codes, verified email and family sharing, range boundaries, upload acknowledgement, report saves, account export and deletion, family isolation, comparisons, medicine check-ins, push delivery, safe error logging and food assistant privacy. [See the tests](backend/tests)
 
 - **Extraction benchmark.** Eight fictional cases score values, units, ranges and source pages separately. [See the benchmark and known failure cases](docs/report-benchmark.md).
 - **PDF support** limits each file to 50 pages and each page to 50,000 characters. Extraction covers selectable text and English OCR for up to five scanned pages per upload. Automatic extraction supports pipe-delimited rows and labelled semicolon, spaced or tab-separated tables containing Test, Result, Unit and Reference Range columns, including recognized heading variants. Recognized headers may reorder columns or include method and flag fields. Sideways scans get automatic retries when no rows are found, with manual rotation available. Other layouts can be reviewed and entered manually.
-- **Data scope** is fictional demo data. Uploads require acknowledgement. The app stores source text and reviewed readings. The original PDF is available during review. Clinical interpretation belongs with a qualified professional.
+- **Data scope** is fictional demo data. Uploads require acknowledgement. The app stores source text and reviewed readings. The original PDF or prepared photo is available during review. Clinical interpretation belongs with a qualified professional.
 - **Remaining scope** includes arbitrary lab layouts, evaluation against authorized real-world scans, and production privacy and security review. Email verification and recovery require a configured sender. Both accounts must verify their addresses before sharing. [Email and sharing setup](docs/email-and-sharing.md). The Hindi option covers the report guide.
 
 ## Run locally
