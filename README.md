@@ -2,13 +2,24 @@
 
 [![CI](https://github.com/techmahibot/PulseQuire/actions/workflows/ci.yml/badge.svg)](https://github.com/techmahibot/PulseQuire/actions/workflows/ci.yml)
 
-**An end-to-end web app for reviewing lab reports, comparing results over time, and tracking daily medicine check-ins.**
+**Review lab reports, compare readings over time, and keep track of medicines.**
 
-[Explore the interactive demo](https://pulsequire.vercel.app/demo) · [Open the app](https://pulsequire.vercel.app) · [Follow the walkthrough](#two-minute-demo) · [Explore the architecture](#architecture) · [Run locally](#run-locally)
+[Try the interactive demo](https://pulsequire.vercel.app/demo) · [Open the app](https://pulsequire.vercel.app) · [Releases](https://github.com/techmahibot/PulseQuire/releases) · [Run locally](#run-locally)
 
-I built PulseQuire as a solo full-stack project around a common problem. Lab results arrive as PDFs, and comparing two reports means finding the same measurement, checking the units, and reading each lab's printed range. PulseQuire brings those steps into one review screen and keeps the original page number next to every measurement.
+The interactive demo opens without an account and uses fictional lab data. If PulseQuire is useful to you, starring the repository helps others find it.
 
-![Earlier dashboard showing fictional saved reports, medicine check-ins, and search](docs/screenshots/dashboard.png)
+[![PulseQuire’s sample report with reference-range flags, original page numbers, and an interactive report guide](docs/screenshots/live-report-demo.png)](https://pulsequire.vercel.app/demo)
+
+## What you can do
+
+| Area | Features |
+| --- | --- |
+| **Review lab reports** | Upload up to five PDFs or take a report photo. Review OCR readings, edit values, and trace readings back to the original page. |
+| **Compare results** | See changes over time, check each lab’s printed ranges, and prepare a doctor-visit PDF. |
+| **Track medicines** | Log individual doses, view weekly and monthly adherence, monitor supplies, and schedule time zone-aware reminders. |
+| **Manage family records** | Keep profiles separate and share a selected profile with another verified account. |
+
+[Two-minute walkthrough](#two-minute-demo) · [Architecture](#architecture) · [Verification and scope](#verification-and-scope)
 
 ## Two-minute demo
 
